@@ -49,6 +49,7 @@ export interface ForwardResult {
 
 export interface ForwardOptions {
   trace?: boolean
+  onEvent?: (event: ForwardTraceEvent) => void
   sampleId?: string
   parameterRevision?: number
 }
@@ -75,7 +76,7 @@ type EventDetails = Omit<ForwardTraceEvent, 'id' | 'logicalIndex' | 'phase' | 's
 export function forwardNetwork(
   network: Network,
   inputs: Float64Array,
-  { trace = false, sampleId = 'manuale', parameterRevision = 0 }: ForwardOptions = {},
+  { trace = false, onEvent, sampleId = 'manuale', parameterRevision = 0 }: ForwardOptions = {},
 ): ForwardResult {
   validateNetwork(network)
   const { layers } = network.spec
@@ -94,14 +95,18 @@ export function forwardNetwork(
   const events: ForwardTraceEvent[] | null = trace ? [] : null
   const caches: ForwardLayerCache[] = []
   let previous = input
+  let logicalIndex = 0
+  const observing = trace || onEvent !== undefined
 
   function record(details: EventDetails) {
-    if (!events) return
-    const logicalIndex = events.length
-    events.push({
+    if (!observing) return
+    const event: ForwardTraceEvent = {
       ...details, id: `${sampleId}:${parameterRevision}:${logicalIndex}`, logicalIndex,
       phase: 'FORWARD', sampleId, parameterRevision,
-    })
+    }
+    logicalIndex++
+    events?.push(event)
+    onEvent?.(event)
   }
 
   for (let index = 1; index < layers.length; index += 1) {
@@ -122,7 +127,7 @@ export function forwardNetwork(
       const mask = layer.mask.subarray(start, end)
       const bias = parameters.biases[row]
       try {
-        const weighted = preactivateNeuron({ inputs: previous, weights, bias, mask }, trace
+        const weighted = preactivateNeuron({ inputs: previous, weights, bias, mask }, observing
           ? (column, product, previousSum, sum) => {
             const id = edgeId(source.neuronIds[column], neuronId)
             const masked = mask[column] === 0
@@ -137,7 +142,7 @@ export function forwardNetwork(
             })
           } : undefined)
         z[row] = weighted.z
-        if (trace) record({
+        if (observing) record({
           operation: 'bias', unit: 'neuron', layerId: layer.id, neuronId,
           operands: [weighted.weightedSum, bias], result: weighted.z, formula: 'z = s + b',
         })
@@ -148,7 +153,7 @@ export function forwardNetwork(
           }
           a[row] = result.value
           if (derivatives && result.derivative !== null) derivatives[row] = result.derivative
-          if (trace) record({
+          if (observing) record({
             operation: 'activation', unit: 'neuron', layerId: layer.id, neuronId,
             operands: [z[row]], result: a[row], formula: 'a = f(z)', activation,
           })
@@ -162,10 +167,10 @@ export function forwardNetwork(
 
     if (activation === 'softmax') {
       try {
-        const result = evaluateSoftmax(z, trace)
+        const result = evaluateSoftmax(z, observing)
         a.set(result.probabilities)
         softmax = { maximum: result.maximum, sum: result.sum }
-        if (trace) {
+        if (observing) {
           record({
             operation: 'softmax-max', unit: 'layer', layerId: layer.id,
             operands: Array.from(z), result: result.maximum, formula: 'm = max(z)',

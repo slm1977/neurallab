@@ -11,10 +11,11 @@ import { NumberEditor } from './NumberEditor'
 
 interface InitializationControlsProps {
   config: InitializationConfig
+  locked?: boolean
   onInitialize: (config: InitializationConfig) => void
 }
 
-function InitializationControls({ config, onInitialize }: InitializationControlsProps) {
+function InitializationControls({ config, locked = false, onInitialize }: InitializationControlsProps) {
   const [kind, setKind] = useState<InitializationConfig['kind']>(config.kind)
   const [seed, setSeed] = useState('seed' in config ? String(config.seed) : '42')
   const [min, setMin] = useState(config.kind === 'uniform' ? String(config.min) : '-1')
@@ -23,6 +24,7 @@ function InitializationControls({ config, onInitialize }: InitializationControls
   const random = kind !== 'manual' && kind !== 'zero'
 
   function apply() {
+    if (locked) return
     if (kind === 'manual' || kind === 'zero') {
       setError('')
       onInitialize({ kind })
@@ -55,7 +57,7 @@ function InitializationControls({ config, onInitialize }: InitializationControls
         <InfoTip label={it.editor.initialization} description={it.editor.help.initialization} />
       </div>
       <label htmlFor="initialization-method">{it.editor.initializationKind}</label>
-      <select id="initialization-method" value={kind} onChange={event => {
+      <select id="initialization-method" disabled={locked} value={kind} onChange={event => {
         setKind(event.target.value as InitializationConfig['kind'])
         setError('')
       }}>
@@ -67,7 +69,7 @@ function InitializationControls({ config, onInitialize }: InitializationControls
             <label htmlFor="init-seed">{it.editor.seed}</label>
             <InfoTip label={it.editor.seed} description={it.editor.help.seed} />
           </div>
-          <input id="init-seed" type="number" step="1" min="0" max="4294967295" value={seed} onChange={event => setSeed(event.target.value)} />
+          <input id="init-seed" disabled={locked} type="number" step="1" min="0" max="4294967295" value={seed} onChange={event => setSeed(event.target.value)} />
         </>
       )}
       {kind === 'uniform' && (
@@ -77,32 +79,33 @@ function InitializationControls({ config, onInitialize }: InitializationControls
               <label htmlFor="init-min">{it.editor.min}</label>
               <InfoTip label={it.editor.min} description={it.editor.help.interval} />
             </div>
-            <input id="init-min" type="number" step="any" value={min} onChange={event => setMin(event.target.value)} />
+            <input id="init-min" disabled={locked} type="number" step="any" value={min} onChange={event => setMin(event.target.value)} />
           </div>
           <div>
             <div className="label-with-info">
               <label htmlFor="init-max">{it.editor.max}</label>
               <InfoTip label={it.editor.max} description={it.editor.help.interval} />
             </div>
-            <input id="init-max" type="number" step="any" value={max} onChange={event => setMax(event.target.value)} />
+            <input id="init-max" disabled={locked} type="number" step="any" value={max} onChange={event => setMax(event.target.value)} />
           </div>
         </div>
       )}
       {kind === 'zero' && <p className="secondary small">{it.editor.zeroWarning}</p>}
       {error && <p className="field-error" role="status">{error}</p>}
-      <button type="submit" className="network-button network-primary">{it.editor.applyInitialization}</button>
+      <button type="submit" disabled={locked} className="network-button network-primary">{it.editor.applyInitialization}</button>
     </form>
   )
 }
 
 interface NetworkTopologyProps {
   network: Network
+  locked?: boolean
   onEdit: (edit: StructureEdit) => void
   onActivation: (layerId: string, activation: LayerActivation) => void
   onInitialize: (config: InitializationConfig) => void
 }
 
-export function NetworkTopology({ network, onEdit, onActivation, onInitialize }: NetworkTopologyProps) {
+export function NetworkTopology({ network, locked = false, onEdit, onActivation, onInitialize }: NetworkTopologyProps) {
   const { layers } = network.spec
   return (
     <>
@@ -121,7 +124,7 @@ export function NetworkTopology({ network, onEdit, onActivation, onInitialize }:
               </div>
               <NumberEditor
                 id={`size-${layer.id}`} label={`${it.editor.neurons} ${label.toLowerCase()}`}
-                help={it.editor.help.size} value={layer.neuronIds.length} sizeField
+                help={it.editor.help.size} value={layer.neuronIds.length} sizeField locked={locked}
                 onApply={size => onEdit({ type: 'resize', layerId: layer.id, size })}
               />
               {layer.activation !== null && (
@@ -131,7 +134,7 @@ export function NetworkTopology({ network, onEdit, onActivation, onInitialize }:
                     <InfoTip label={`${it.editor.activation} ${label}`} description={it.editor.help.activation} />
                   </div>
                   <select
-                    id={`activation-${layer.id}`} value={layer.activation}
+                    id={`activation-${layer.id}`} disabled={locked} value={layer.activation}
                     onChange={event => onActivation(layer.id, event.target.value as LayerActivation)}
                     aria-label={`${it.editor.activation} ${label.toLowerCase()}`}
                   >
@@ -141,7 +144,7 @@ export function NetworkTopology({ network, onEdit, onActivation, onInitialize }:
                 </div>
               )}
               {index > 0 && index < layers.length - 1 && (
-                <button type="button" className="network-button network-danger" aria-label={`${it.editor.removeLayer} ${label.toLowerCase()}`}
+                <button type="button" className="network-button network-danger" disabled={locked} aria-label={`${it.editor.removeLayer} ${label.toLowerCase()}`}
                   onClick={() => onEdit({ type: 'remove-layer', layerId: layer.id })}>
                   {it.editor.removeLayer}
                 </button>
@@ -151,13 +154,13 @@ export function NetworkTopology({ network, onEdit, onActivation, onInitialize }:
         })}
       </div>
       <div className="label-with-info topology-add">
-        <button type="button" className="network-button" disabled={layers.length - 2 >= MAX_HIDDEN_LAYERS}
+        <button type="button" className="network-button" disabled={locked || layers.length - 2 >= MAX_HIDDEN_LAYERS}
           onClick={() => onEdit({ type: 'insert', size: 2, activation: 'tanh' })}>
           + {it.editor.addLayer}
         </button>
         <InfoTip label={it.editor.addLayer} description={it.editor.help.addLayer} />
       </div>
-      <InitializationControls config={network.spec.initialization} onInitialize={onInitialize} />
+      <InitializationControls config={network.spec.initialization} locked={locked} onInitialize={onInitialize} />
     </>
   )
 }

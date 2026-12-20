@@ -1,5 +1,23 @@
 # Changelog
 
+## M5 — 20 dicembre 2026
+
+- Aggiunti eventi logici numerati per forward, loss, delta, contributi backward, gradienti, accumulo, proposta SGD, commit e conclusione di epoca/sessione. Micro-step e modalità rapida condividono il motore matematico.
+- Realizzato il debugger visuale con frecce direzionali, evidenziazione di archi e neuroni, formula, operandi, risultato, selezione dei parametri e modalità peso/gradiente/variazione.
+- Introdotta la Time Machine con cursore, passi avanti/indietro, selezione per campione/batch/epoca/operazione, stato LIVE/STORICO e ritorno al presente.
+- Conservati checkpoint in memoria, indici deterministici, controllo di integrità, budget configurabile 4–64 MiB e rimozione di segmenti completi. Replay e ripresa da metà fase ricostruiscono cache e accumulatori.
+- Ripresa storica previa conferma, invalidazione del futuro, nuova diramazione e aggiornamento della rete condivisa solo quando il punto diventa presente. Reset azzera storia, parametri e contatori.
+- Estesi test numerici, di replay, budget, diramazione, interfaccia e accessibilità. Riutilizzate le icone informative e il tema scuro.
+
+## M4 — 20 dicembre 2026
+
+- Implementate loss MSE, BCE stabile da logits e CE stabile da softmax, delta, backpropagation con maschere e media dei gradienti sulla dimensione reale del batch.
+- Introdotto SGD con proposta e commit atomico, shuffle Fisher–Yates deterministico su stream separato, metriche finali di training e controllo dei valori non finiti.
+- Aggiunto Web Worker con protocollo revisionato, esecuzione a chunk, pausa, stop, avanzamento per fase/campione/batch/epoca e reset dello snapshot iniziale.
+- Realizzata la vista Addestra con esempi AND, OR, XOR, regressione lineare e tre classi, configurazione, metriche, calcoli del campione e inspector di gradienti e aggiornamenti. I parametri confermati sono condivisi con Costruisci e Propagazione.
+- Conservati tema scuro, icone didattiche affiancate e schede responsive accessibili da tastiera.
+- Verificati gradienti con differenze centrali e apprendimento deterministico AND/OR/XOR, più benchmark del Worker sul carico di riferimento.
+
 ## M3 — 20 dicembre 2026
 
 - Implementato il forward multistrato con cache Float64 di pre-attivazioni e uscite, derivate scalari e trace opzionale delle operazioni.

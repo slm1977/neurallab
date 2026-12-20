@@ -2,7 +2,7 @@
 
 **Versione:** 1.3 · 20 dicembre 2026
 
-**Stato:** gate M0–M2 accettati · implementazione M3 autorizzata, milestone successive soggette ai rispettivi gate
+**Stato:** gate M0–M4 accettati · implementazione M5 autorizzata, milestone successive soggette ai rispettivi gate
 
 **Destinatari:** sviluppatori e agenti di coding; laboratorio per il liceo scientifico.
 

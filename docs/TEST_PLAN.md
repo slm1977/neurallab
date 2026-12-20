@@ -92,6 +92,33 @@ Softmax e la stabilità BCE del test T04 saranno verificati rispettivamente in M
 | T22 (parte M3) | Schede responsive, selezione da tastiera tramite tabella, icone informative, testo al 200% e accessibilità della traccia. |
 | T23 | Build e interazioni di M1–M3 su root e /neurallab/ in Chromium e Firefox. |
 
+## Verifiche M4
+
+| Area | Verifica |
+|---|---|
+| T02 | Fixture MSE 2→1 identità, delta −1,8, gradienti −1,8 e −3,6, SGD con η = 0,1. |
+| T03 | Differenze centrali su batch di 2 esempi per MSE/identità, MSE/sigmoid, BCE/sigmoid e CE/softmax, con hidden tanh o ReLU, bias e maschere in entrambi i layer. |
+| T04/T08 | BCE da logits ±1000 e ±Number.MAX_VALUE, CE con logits uguali a 1e300, incompatibilità, target errati, `step` in hidden e overflow SGD senza commit parziale. |
+| T05/T06 | Batch di 2 più ultimo batch di 1 su 3 campioni, ordine Fisher–Yates riproducibile, media esatta, un update a batch, fine epoca dopo tutti i campioni. |
+| T07 | Core e demo XOR in Worker: Xavier seed 42, BCE, η = 0,5, batch 4, shuffle seed 42, 4.000 epoche. AND/OR 2→1 sigmoid, XOR 2→3→1 tanh/sigmoid. Accuracy 100% sulle quattro righe e loss <0,1. |
+| T09/T10/T14 | Equivalenza del motore con trace attiva/disattiva; singola fase e passi aggregati, pausa prima del commit e durante esecuzione, ripresa, reset esatto di rete, ordine e contatori. Micro-step a livello di singola operazione e replay in M5. |
+| T18/T19 | Calcolo metriche di fine epoca su snapshot di parametri, assenza di mutazioni o consumi RNG durante valutazione. |
+| T21 | Risposta valida solo con stesso ID sessione/richiesta e revisione crescente; copie dello snapshot e invalidazione della sessione alla chiusura. |
+| T22/T23 | Interfaccia Addestra, tooltip, schede mobili, blocco delle modifiche durante sessione, rete condivisa, test browser Chromium/Firefox a root e sottopercorso. |
+| T24 | Benchmark riproducibile via `node tests/benchmarks/training.mjs` con 1000 campioni, rete 2→8→8→1, batch 16; cinque pause per browser, tempo richiesta/ack, intervallo frame e Long Tasks dove supportato. La verifica UI completa sul dataset grande segue la disponibilità dell'editor dataset. |
+
+## Verifiche M5
+
+| Area | Verifica |
+|---|---|
+| T09 | Motore rapido e micro-step producono snapshot e checkpoint identici su MSE/BCE/CE, reti multistrato, maschere e batch incompleti. Indici logici consecutivi ed eventi per ogni tipo di operazione. |
+| T10/T11 | Seek a metà fase, prima/dopo commit e a confine checkpoint. Confronto di cache, valori, stato RNG, contatori, metriche, ultimo evento e rete con stati di riferimento. Navigazione avanti/indietro e ritorno LIVE lasciano il presente intatto. |
+| T12 | Conferma obbligatoria di ripresa storica, invalidazione dell'intervallo futuro e ripetizione deterministica fino allo stesso checkpoint finale. Verifica nel browser della rete condivisa con Propagazione prima e dopo ripresa. |
+| T13/T14 | Budget di prova 64 KiB, verifica durante tutta la sessione, rimozione di segmenti completi, seek al primo punto disponibile, ripresa e reset del checkpoint zero. |
+| T21 | Protocollo revisionato comprende seek, ritorno e ripresa. Le risposte storiche aggiornano la vista senza sostituire i parametri del presente. |
+| T22/T23 | Navigazione con tastiera, slider, selezione per campione/batch/epoca, iconografia didattica, modalità tabellare, viewport 320 px e testo 200%, due percorsi statici e due browser. |
+| T24 | Ripetizione del benchmark Worker 2→8→8→1, 1000 campioni, batch 16, cinque pause per browser con registrazione dei checkpoint attiva. |
+
 ## Accettazione didattica finale
 
 La verifica di integrazione del MVP seguirà il percorso indicato nel capitolo 15.3: costruzione rete 2→3→1, dataset XOR, osservazione di un update, navigazione nel passato, ripresa, quattro inferenze ed export. Le verifiche del capitolo 13 comprendono browser target, temi, zoom, tastiera, lettore schermo, CSP e benchmark con hardware e browser dichiarati. Ogni milestone consegna guida e report aggiornati.

@@ -2,7 +2,7 @@
 
 Laboratorio web interattivo per comprendere, costruire e addestrare reti neurali al liceo scientifico. Build. Train. Understand.
 
-Le milestone M0, M1 e M2 sono state accettate. La milestone M3 introduce la propagazione multistrato e la traccia delle operazioni sulla rete costruita nell'editor.
+Le milestone M0–M4 sono state accettate. M5 introduce il debugger per singola operazione e la Time Machine con checkpoint, replay e ripresa dal passato.
 
 ## Avvio locale
 
@@ -29,7 +29,7 @@ L'editor si apre con una rete 2 → 1 e i pesi e bias della fixture T01, in moda
 
 Il riepilogo indica forma della rete, parametri attivi/totali (pesi e bias) e connessioni attive/totali. I parametri con valori non validi e le topologie oltre i limiti concordati vengono rifiutati.
 
-Nei display piccoli i pannelli Topologia, Rete e Inspector sono disponibili a schede. «Microscopio» apre l'esempio manuale indipendente di M1. «Propagazione» usa la rete costruita nell'editor. I tre ambienti mantengono lo stato di lavoro durante il cambio vista.
+Nei display piccoli i pannelli Topologia, Rete e Inspector sono disponibili a schede. «Microscopio» apre l'esempio manuale indipendente di M1. «Propagazione» usa la rete costruita nell'editor. «Addestra» usa la stessa rete e condivide gli aggiornamenti confermati. Gli ambienti mantengono lo stato di lavoro durante il cambio vista.
 
 ## Propagazione in avanti
 
@@ -42,7 +42,33 @@ Nei display piccoli i pannelli Topologia, Rete e Inspector sono disponibili a sc
 
 Un esempio riproducibile con calcoli semplici si ottiene costruendo una rete 2 → 3 → 1, con ReLU nel layer nascosto e identità in uscita, inizializzando uniformemente tutti i pesi con minimo e massimo uguali a 1. I bias sono zero. Con ingressi 1 e 2 i tre neuroni nascosti producono ciascuno 3 e l'uscita è 9. È possibile seguire i 26 passaggi nella traccia.
 
-Il forward è un'inferenza deterministica e conserva i parametri. L'esecuzione dell'addestramento e i controlli temporali del debugger saranno introdotti nelle milestone successive.
+Il forward è un'inferenza deterministica e conserva i parametri.
+
+## Addestra la rete
+
+1. In «Costruisci» configura dimensioni, attivazioni, maschere e pesi iniziali. In «Addestra» scegli uno degli esempi interni. Gli esempi AND, OR e XOR richiedono 2 ingressi e 1 uscita sigmoid, la regressione lineare 2 ingressi e 1 uscita identità, le tre classi 2 ingressi e 3 uscite softmax.
+2. Scegli la funzione di loss compatibile (BCE o MSE per sigmoid, MSE per identità, CE per softmax), learning rate, dimensione batch, seed dello shuffle ed epoche massime. «Prepara sessione» conserva esattamente i parametri iniziali. Il Worker esegue tutto l'addestramento nel browser.
+3. «Avvia» esegue automaticamente le fasi. «Pausa» e «Stop» conservano fase, campione e batch in corso. «Micro-step», «Passo fase», «Passo campione», «Passo batch» e «Passo epoca» permettono di avanzare con granularità diverse. Le velocità Lenta e Normale mostrano una operazione alla volta. Prima di UPDATE, osserva la proposta di aggiornamento nella tabella. I pesi effettivi cambiano soltanto al commit del batch.
+4. Nei pannelli Calcolo del campione e Gradienti scegli layer e neurone. Osserva input, target, uscita, loss, z, a, derivata, delta, gradiente del campione, gradiente medio del batch, pesi/bias prima e dopo. Su mobile usa le schede Configura, Controlli, Calcoli, Gradienti e Debugger.
+5. Le metriche train sono ricalcolate dopo l'epoca con i parametri finali. Le tabelle logiche usano tutte le quattro righe per il training. La stima indipendente della generalizzazione richiede gli split di M6.
+6. «Reset sessione» ripristina lo snapshot iniziale, compresi contatori e shuffle, e azzera la storia. «Chiudi sessione» conserva gli aggiornamenti confermati e riabilita le modifiche in Costruisci. In presenza di un batch incompleto, viene richiesta conferma prima di scartarlo. Propagazione usa sempre l'ultimo snapshot confermato della rete.
+
+### Demo riproducibile XOR
+
+Costruisci 2 → 3 → 1 con tanh nel layer nascosto e sigmoid in uscita. Inizializza con Xavier e seed 42. Scegli XOR, BCE, learning rate 0,5, batch 4, seed shuffle 42, mescolamento attivo ed epoche massime 4.000. Prepara la sessione e avvia in modalità rapida. Nei test M4 la rete ha classificato tutte le quattro righe correttamente, con BCE circa 0,001292. La stessa configurazione è verificata per AND e OR con rete 2 → 1 sigmoid.
+
+## Debugger visuale e Time Machine
+
+1. Prepara la sessione, poi premi «Micro-step» oppure «Avanza operazione» nel Debugger. La prima operazione seleziona il campione. Le successive mostrano prodotti, somme, attivazioni, termini della loss, delta, gradienti, accumulo e proposte di correzione. Il commit del batch è un'operazione atomica. Il riquadro a destra riporta fase, campione, revisione, formula, operandi e risultato effettivi.
+2. Segui gli archi evidenziati nello schema, con frecce in direzione forward o backward. Seleziona un arco o un neurone, oppure usa «Ispeziona elemento attivo». Puoi passare da pesi a gradienti del campione o variazioni del batch e consultare l'alternativa tabellare. Lo spessore ha saturazione fissa a valore assoluto 3.
+3. Metti in pausa e usa la Time Machine. Il cursore temporale si sposta con il mouse o la tastiera. Con i pulsanti Operazione precedente/successiva procedi un punto per volta. Con «Vai a» cerca per indice di operazione, campione completato, aggiornamento batch o epoca completata nell'intervallo disponibile.
+4. In STORICO i valori mostrati appartengono al punto scelto. Costruisci e Propagazione conservano la rete LIVE. «Torna al presente» recupera lo stato più avanzato della sessione.
+5. «Riprendi da qui» richiede conferma, rende corrente il punto storico, elimina le operazioni successive e incrementa il numero della diramazione. Puoi quindi proseguire anche da metà fase o da prima di un commit. Seed, ordine e cache sono ricostruiti deterministicamente.
+6. Il budget della Time Machine è configurabile prima di preparare la sessione (4–64 MiB, default 64). Gli indici del riepilogo indicano l'intervallo conservato e la memoria stimata. Quando il budget si riempie, i segmenti più vecchi vengono rimossi mantenendo il checkpoint iniziale del segmento disponibile. Reset e chiusura terminano la storia della sessione. La storia rimane in memoria per la durata della sessione.
+
+Per una prova semplice con AND, scegli batch 1 e shuffle disattivato. Avanza fino a UPDATE, osserva il bias proposto, completa il commit, torna indietro di un'operazione e confronta i valori. Torna al presente oppure conferma la ripresa da prima dell'aggiornamento. Il successivo commit riproduce gli stessi parametri.
+
+La creazione e importazione di dataset propri appartengono a M6.
 
 ## Microscopio del neurone
 
@@ -68,6 +94,8 @@ npm run test:integration
 npx playwright install chromium firefox
 npm run test:e2e
 npm audit
+# Benchmark del Worker (dopo la build e con i browser installati)
+node tests/benchmarks/training.mjs
 ```
 
 Su Linux, se mancano le librerie di sistema richieste dai browser, usare `npx playwright install --with-deps chromium firefox`.
@@ -91,6 +119,8 @@ La build è in `dist/`. Per il sottopercorso del repository usare `npm run build
 - [Report M1](docs/milestones/M1.md)
 - [Report M2](docs/milestones/M2.md)
 - [Report M3](docs/milestones/M3.md)
+- [Report M4](docs/milestones/M4.md)
+- [Report M5](docs/milestones/M5.md)
 - [Changelog](CHANGELOG.md)
 
 Licenza [MIT](LICENSE).

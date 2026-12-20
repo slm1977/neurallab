@@ -7,6 +7,7 @@ import { NumberEditor } from './NumberEditor'
 
 interface NetworkInspectorProps {
   network: Network
+  locked?: boolean
   edges: readonly Connection[]
   selection: NetworkSelection
   onWeight: (id: string, value: number) => void
@@ -15,7 +16,7 @@ interface NetworkInspectorProps {
   onEdit: (edit: StructureEdit) => void
 }
 
-export function NetworkInspector({ network, edges, selection, onWeight, onBias, onToggle, onEdit }: NetworkInspectorProps) {
+export function NetworkInspector({ network, locked = false, edges, selection, onWeight, onBias, onToggle, onEdit }: NetworkInspectorProps) {
   const edge = selection.kind === 'edge' ? edges.find(value => value.id === selection.id) : undefined
   const { layers } = network.spec
   const layerIndex = selection.kind === 'neuron' ? layers.findIndex(layer => layer.neuronIds.includes(selection.id)) : -1
@@ -34,9 +35,9 @@ export function NetworkInspector({ network, edges, selection, onWeight, onBias, 
             <div><dt>{it.editor.destination}</dt><dd>{edge.targetId}</dd></div>
           </dl>
           <NumberEditor key={edge.id} id="inspector-weight" label={it.editor.weight} help={it.editor.help.weight}
-            value={edge.weight} onApply={value => onWeight(edge.id, value)} />
+            value={edge.weight} locked={locked} onApply={value => onWeight(edge.id, value)} />
           <div className="label-with-info inspector-checkbox">
-            <input id="connection-enabled" type="checkbox" checked={edge.enabled} onChange={event => onToggle(edge.id, event.target.checked)} />
+            <input id="connection-enabled" type="checkbox" disabled={locked} checked={edge.enabled} onChange={event => onToggle(edge.id, event.target.checked)} />
             <label htmlFor="connection-enabled">{it.editor.enabled}</label>
             <InfoTip label={it.editor.enabled} description={it.editor.help.enabled} />
           </div>
@@ -53,10 +54,10 @@ export function NetworkInspector({ network, edges, selection, onWeight, onBias, 
           {layerIndex === 0 ? <p className="secondary small">{it.editor.inputDescription}</p> : (
             <NumberEditor key={selection.id} id="inspector-bias" label={it.editor.bias} help={it.editor.help.bias}
               value={network.parameters.layers[layerIndex - 1].biases[layer.neuronIds.indexOf(selection.id)]}
-              onApply={value => onBias(selection.id, value)} />
+              locked={locked} onApply={value => onBias(selection.id, value)} />
           )}
           <div className="label-with-info">
-            <button type="button" className="network-button network-danger" disabled={layer.neuronIds.length <= 1}
+            <button type="button" className="network-button network-danger" disabled={locked || layer.neuronIds.length <= 1}
               onClick={() => onEdit({ type: 'remove-neuron', neuronId: selection.id })}>{it.editor.removeNeuron}</button>
             <InfoTip label={it.editor.removeNeuron} description={it.editor.help.removeNeuron} />
           </div>

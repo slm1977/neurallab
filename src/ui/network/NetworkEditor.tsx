@@ -26,10 +26,11 @@ function errorText(error: unknown): string {
 
 interface NetworkEditorProps {
   network: Network
+  locked?: boolean
   onNetworkChange: (network: Network) => void
 }
 
-export function NetworkEditor({ network, onNetworkChange }: NetworkEditorProps) {
+export function NetworkEditor({ network, locked = false, onNetworkChange }: NetworkEditorProps) {
   const [selection, setSelection] = useState<NetworkSelection>(() => defaultSelection(network))
   const [pending, setPending] = useState<{ edit: StructureEdit; candidate: Network } | null>(null)
   const [error, setError] = useState('')
@@ -45,6 +46,7 @@ export function NetworkEditor({ network, onNetworkChange }: NetworkEditorProps) 
   const architecture = network.spec.layers.map(layer => layer.neuronIds.length).join(' → ')
 
   function apply(action: () => Network, message = it.editor.saved) {
+    if (locked) return
     try {
       const changed = action()
       onNetworkChange(changed)
@@ -57,6 +59,7 @@ export function NetworkEditor({ network, onNetworkChange }: NetworkEditorProps) 
   }
 
   function requestEdit(edit: StructureEdit) {
+    if (locked) return
     try {
       setPending({ edit, candidate: changeStructure(network, edit, true) })
       setError('')
@@ -67,7 +70,7 @@ export function NetworkEditor({ network, onNetworkChange }: NetworkEditorProps) 
   }
 
   function confirmEdit(preserve: boolean) {
-    if (!pending) return
+    if (!pending || locked) return
     try {
       const changed = preserve ? pending.candidate : changeStructure(network, pending.edit, false)
       onNetworkChange(changed)
@@ -144,6 +147,7 @@ export function NetworkEditor({ network, onNetworkChange }: NetworkEditorProps) 
       <div role="status" className={error ? 'error-message' : status ? 'editor-status' : undefined}>
         {error || status}
       </div>
+      {locked && <p className="forward-stale" role="status">Sessione di addestramento attiva. Chiudi la sessione in Addestra per modificare la rete.</p>}
       {allZero && <p className="secondary small">{it.editor.zeroWarning}</p>}
       {mobile && (
         <div className="segmented editor-tabs" role="tablist" aria-label={it.editor.panels}>
@@ -157,7 +161,7 @@ export function NetworkEditor({ network, onNetworkChange }: NetworkEditorProps) 
       )}
       <div className="network-workbench">
         <section className="panel editor-panel topology-panel" {...panelProps('topology', 'topology-title')}>
-          <NetworkTopology network={network} onEdit={requestEdit}
+          <NetworkTopology network={network} locked={locked} onEdit={requestEdit}
             onActivation={(id, activation) => apply(() => setLayerActivation(network, id, activation))}
             onInitialize={config => apply(() => initializeNetwork(network, config), it.editor.initialized)} />
         </section>
@@ -165,7 +169,7 @@ export function NetworkEditor({ network, onNetworkChange }: NetworkEditorProps) 
           <NetworkCanvas network={network} edges={edges} selection={selection} onSelect={select} />
         </section>
         <section className="panel editor-panel inspector-panel" {...panelProps('inspector', 'network-inspector-title')}>
-          <NetworkInspector network={network} edges={edges} selection={selection} onEdit={requestEdit}
+          <NetworkInspector network={network} locked={locked} edges={edges} selection={selection} onEdit={requestEdit}
             onWeight={(id, value) => apply(() => setWeight(network, id, value))}
             onBias={(id, value) => apply(() => setBias(network, id, value))}
             onToggle={(id, enabled) => apply(() => setConnectionEnabled(network, id, enabled))} />

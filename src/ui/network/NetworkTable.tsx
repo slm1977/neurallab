@@ -15,11 +15,13 @@ interface NetworkTableProps {
   precision: number
   onSelect: (selection: NetworkSelection) => void
   values?: ForwardValues
+  metric?: { label: string; values: ReadonlyMap<string, number> }
+  activeEvent?: { edgeId?: string; neuronId?: string } | null
 }
 
 const pageSize = 25
 
-export function NetworkTable({ network, layers, edges, selection, precision, onSelect, values }: NetworkTableProps) {
+export function NetworkTable({ network, layers, edges, selection, precision, onSelect, values, metric, activeEvent }: NetworkTableProps) {
   const id = useId()
   const [kind, setKind] = useState<'edge' | 'neuron'>('edge')
   const [page, setPage] = useState(0)
@@ -67,14 +69,16 @@ export function NetworkTable({ network, layers, edges, selection, precision, onS
               <tr><th scope="col">{it.editor.source}</th><th scope="col">{it.editor.destination}</th>
                 <th scope="col">{it.editor.weight}</th><th scope="col">{it.editor.enabled}</th>
                 {values && <th scope="col">{it.forward.contribution}</th>}
+                {metric && <th scope="col">{metric.label}</th>}
                 <th scope="col">{it.editor.inspect}</th></tr>
             </thead>
             <tbody>
               {edges.slice(start, end).map(edge => (
-                <tr key={edge.id}>
-                  <th scope="row">{edge.sourceId}</th><td>{edge.targetId}</td>
+                <tr key={edge.id} aria-current={activeEvent?.edgeId === edge.id ? 'true' : undefined}>
+                  <th scope="row">{edge.sourceId}{activeEvent?.edgeId === edge.id && <span> ▸</span>}</th><td>{edge.targetId}</td>
                   <td>{formatSigned(edge.weight, precision)}</td><td>{edge.enabled ? it.editor.active : it.editor.inactive}</td>
-                  {values && <td>{formatNumber(values.products.get(edge.id)!, precision)}</td>}
+                  {values && <td>{values.products.has(edge.id) ? formatNumber(values.products.get(edge.id)!, precision) : '—'}</td>}
+                  {metric && <td>{metric.values.has(edge.id) ? formatNumber(metric.values.get(edge.id)!, precision) : '—'}</td>}
                   <td>{inspect('edge', edge.id)}</td>
                 </tr>
               ))}
@@ -91,8 +95,8 @@ export function NetworkTable({ network, layers, edges, selection, precision, onS
             </thead>
             <tbody>
               {neurons.slice(start, end).map(neuron => (
-                <tr key={neuron.id}>
-                  <th scope="row">{neuron.id}</th><td>{neuron.label}</td>
+                <tr key={neuron.id} aria-current={activeEvent?.neuronId === neuron.id ? 'true' : undefined}>
+                  <th scope="row">{neuron.id}{activeEvent?.neuronId === neuron.id && <span> ▸</span>}</th><td>{neuron.label}</td>
                   <td>{neuron.activation ? it.neuron.activations[neuron.activation].name : '—'}</td>
                   <td>{neuron.bias === null ? '—' : formatNumber(neuron.bias, precision)}</td>
                   {values && <><td>{values.nodes.get(neuron.id)!.z === null ? '—' : formatNumber(values.nodes.get(neuron.id)!.z!, precision)}</td>
