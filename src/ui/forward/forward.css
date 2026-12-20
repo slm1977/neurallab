@@ -1,0 +1,130 @@
+.forward-workbench {
+  display: grid;
+  grid-template-columns: minmax(13rem, 0.8fr) minmax(0, 1.65fr) minmax(15rem, 1.05fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.forward-status,
+.forward-stale {
+  margin-bottom: 0.9rem;
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+}
+
+.forward-status {
+  color: var(--accent);
+}
+
+.forward-stale {
+  padding: 0.7rem 0.9rem;
+  color: var(--ink);
+  background-color: var(--surface-muted);
+  border: 1px solid var(--input-border);
+  border-radius: 0.55rem;
+}
+
+.forward-form,
+.forward-input-fields,
+.forward-input-field {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.forward-input-fields {
+  max-height: 28rem;
+  overflow-y: auto;
+  padding: 0.2rem;
+}
+
+.forward-input-field label {
+  font-size: 0.9rem;
+  font-weight: 570;
+}
+
+.forward-input-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.forward-run-action {
+  margin-top: 0.5rem;
+}
+
+.forward-run-action > button {
+  flex: 1 1 auto;
+}
+
+.forward-output-block {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.forward-output-block .heading-with-info {
+  margin-bottom: 0.5rem;
+}
+
+.forward-products-scroll {
+  overflow: auto;
+  max-height: 20rem;
+}
+
+.forward-trace-panel {
+  grid-column: 1 / -1;
+}
+
+.forward-empty {
+  grid-column: 2 / -1;
+}
+
+.formula-emphasis {
+  margin: 0;
+  padding: 0.6rem 0.7rem;
+  background: var(--accent-surface);
+  border-radius: 0.4rem;
+  color: var(--ink);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.forward-inspector-body .formula-list,
+.forward-inspector-panel .formula-list {
+  margin: 0;
+}
+
+.forward-normalization {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.forward-normalization .heading-with-info h4 {
+  margin: 0;
+}
+
+.forward-trace-table td:nth-child(4) {
+  min-width: 12rem;
+  max-width: 40rem;
+  overflow-wrap: anywhere;
+}
+
+.trace-symbolic {
+  display: block;
+}
+
+.forward-tabs button {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 62rem) {
+  .forward-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .forward-empty {
+    display: none;
+  }
+}

@@ -1,0 +1,505 @@
+.lab-navigation {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  flex-wrap: wrap;
+}
+
+.lab-navigation button,
+.network-button,
+.segmented button {
+  min-height: 2.5rem;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.87rem;
+  font-weight: 640;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.lab-navigation button[aria-pressed="true"],
+.segmented button[aria-pressed="true"],
+.segmented button[aria-selected="true"],
+.network-button[aria-pressed="true"],
+.network-primary {
+  border-color: var(--accent);
+  background-color: var(--accent-surface);
+  color: var(--accent);
+}
+
+.network-button:hover:not(:disabled),
+.segmented button:hover,
+.lab-navigation button:hover {
+  border-color: var(--accent);
+  background-color: var(--accent-surface);
+}
+
+.network-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.network-danger {
+  color: var(--negative);
+}
+
+.network-workbench {
+  display: grid;
+  grid-template-columns: minmax(14rem, 0.95fr) minmax(0, 1.9fr) minmax(13rem, 0.95fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.editor-panel[hidden] {
+  display: none;
+}
+
+.editor-status {
+  margin-bottom: 0.9rem;
+  color: var(--accent);
+  font-size: 0.86rem;
+}
+
+.layer-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.layer-card {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+}
+
+.layer-card-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.layer-card-header h4 {
+  font-size: 0.95rem;
+}
+
+.network-number-editor,
+.network-select-control,
+.initialization-controls {
+  display: grid;
+  min-width: 0;
+  gap: 0.35rem;
+}
+
+.network-number-editor label,
+.network-select-control label,
+.initialization-controls label,
+.table-options label {
+  font-weight: 570;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.number-editor-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.number-editor-row input,
+.network-select-control select,
+.initialization-controls input,
+.initialization-controls select,
+.table-options select {
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.55rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.number-editor-row input {
+  flex: 1 1 3.5rem;
+  width: 0;
+}
+
+.field-error {
+  margin: 0;
+  color: var(--negative);
+  font-size: 0.83rem;
+  overflow-wrap: anywhere;
+}
+
+.layer-card > .network-select-control,
+.layer-card > .network-danger {
+  margin-top: 0.65rem;
+}
+
+.topology-add {
+  margin-block: 0.8rem 1rem;
+}
+
+.initialization-controls {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+
+.initialization-controls .heading-with-info {
+  margin-bottom: 0.25rem;
+}
+
+.initialization-controls > .network-primary {
+  margin-top: 0.5rem;
+}
+
+.initialization-interval {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.initialization-interval > div {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.initialization-interval input {
+  width: 100%;
+}
+
+.segmented {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.network-view-controls {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.network-view-controls > .network-select-control {
+  flex: 1 1 9rem;
+}
+
+.network-canvas-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 0.7rem;
+}
+
+.network-canvas-toolbar > .network-select-control {
+  flex: 1 1 11rem;
+}
+
+.label-with-info.zoom-controls {
+  flex: 0 0 auto;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.zoom-controls > .network-button {
+  min-width: 2.5rem;
+}
+
+.network-viewport {
+  height: clamp(18rem, 52vh, 34rem);
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background-color: var(--surface-muted);
+  overflow: auto;
+  cursor: grab;
+}
+
+.network-viewport:active {
+  cursor: grabbing;
+}
+
+.network-svg {
+  display: block;
+}
+
+.network-svg [role="button"] {
+  cursor: pointer;
+}
+
+.network-layer-label {
+  fill: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.edge-hit {
+  stroke: transparent;
+  stroke-width: 16;
+}
+
+.edge-stroke {
+  stroke-linecap: round;
+}
+
+.edge-selection {
+  stroke: var(--focus);
+  opacity: 0.55;
+}
+
+.edge-inactive .edge-stroke {
+  stroke: var(--muted);
+  stroke-dasharray: 6 6;
+  opacity: 0.75;
+}
+
+.network-edge:focus-visible .edge-stroke {
+  stroke: var(--focus);
+}
+
+.edge-value {
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--surface-muted);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.network-edge.positive .edge-value {
+  fill: var(--accent);
+}
+
+.network-edge.negative .edge-value {
+  fill: var(--negative);
+}
+
+.network-edge.neutral .edge-value {
+  fill: var(--muted);
+}
+
+.network-edge.product-label .edge-value {
+  fill: var(--ink);
+}
+
+.network-node circle {
+  fill: var(--surface);
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.network-node.node-selected circle {
+  fill: var(--accent-surface);
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.network-node:focus-visible circle {
+  stroke: var(--focus);
+  stroke-width: 3;
+}
+
+.network-node-id {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.network-node-activation {
+  font-size: 11px;
+  fill: var(--muted);
+}
+
+.network-node-value {
+  font-size: 12px;
+  font-weight: 650;
+  fill: var(--accent);
+}
+
+.table-options {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.6rem 0;
+}
+
+.network-table-scroll {
+  overflow-x: auto;
+}
+
+.network-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.network-table th,
+.network-table td {
+  padding: 0.45rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.network-table thead th {
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.small-button {
+  padding: 0.3rem 0.5rem;
+  min-height: 2rem;
+  font-size: 0.82rem;
+}
+
+.table-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.65rem;
+}
+
+.network-inspector-body {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.network-inspector-body > h4 {
+  color: var(--accent);
+  font-size: 1rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.inspector-values {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.inspector-values > div {
+  display: flex;
+  gap: 0.6rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border);
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.inspector-values dt {
+  color: var(--muted);
+}
+
+.inspector-values dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.inspector-checkbox {
+  font-size: 0.88rem;
+}
+
+.inspector-checkbox input,
+.structure-choices input {
+  width: 1.2rem;
+  height: 1.2rem;
+  accent-color: var(--accent);
+  flex: 0 0 auto;
+}
+
+.structure-dialog {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.3rem;
+  border: 1px solid var(--input-border);
+  border-radius: 0.8rem;
+  color: var(--ink);
+  background: var(--surface);
+}
+
+.structure-dialog::backdrop {
+  background: #000a;
+}
+
+.structure-dialog h3 {
+  margin: 0;
+}
+
+.structure-change-summary {
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  border-radius: 0.5rem;
+}
+
+.structure-change-summary span {
+  display: block;
+}
+
+.structure-choices {
+  display: grid;
+  gap: 0.75rem;
+  border: 0;
+  padding: 0;
+}
+
+.structure-choices label {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+}
+
+.structure-choices label > span {
+  min-width: 0;
+}
+
+.structure-choices strong,
+.structure-choices .small {
+  display: block;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 62rem) {
+  .network-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editor-tabs {
+    margin-bottom: 0.8rem;
+  }
+  .editor-tabs button {
+    flex: 1 1 auto;
+  }
+  .network-viewport {
+    height: clamp(16rem, 45vh, 28rem);
+  }
+}
+
+@media (max-width: 28rem) {
+  .network-editor .metrics > .metric:first-child {
+    grid-column: 1 / -1;
+  }
+  .network-editor .metric-output {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 22rem) {
+  .network-editor .metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,7 +1,9 @@
 # NeuralLab — Specifica tecnica per Codex
 
-**Versione:** 1.0 · 20 dicembre 2026  
-**Stato:** proposta da approvare · nessuna implementazione autorizzata  
+**Versione:** 1.3 · 20 dicembre 2026
+
+**Stato:** gate M0–M2 accettati · implementazione M3 autorizzata, milestone successive soggette ai rispettivi gate
+
 **Destinatari:** sviluppatori e agenti di coding; laboratorio per il liceo scientifico.
 
 ## Indice
@@ -29,13 +31,13 @@ NeuralLab è un laboratorio web interattivo, indipendente da SteganoLab ma ispir
 
 Lo studente deve poter costruire una rete da zero, impostarne i parametri, creare dati, eseguire inferenza, addestrarla, osservare ogni calcolo e spiegare perché i parametri cambiano. L'obiettivo non è la potenza predittiva, bensì la comprensione sperimentale. Il percorso deve essere fruibile anche prima dello studio delle derivate, con approfondimenti matematici opzionali.
 
-Vincoli: esecuzione interamente nel browser, nessun backend obbligatorio, nessuna GPU, nessuna API a pagamento, nessun framework ML nel motore. Non modificare SteganoLab. Lingua iniziale italiana, predisposizione i18n. Licenza MIT proposta, da confermare. Non creare repository, pubblicare o implementare codice sulla sola base di questo documento: attendere approvazione esplicita.
+Vincoli: esecuzione interamente nel browser, nessun backend obbligatorio, nessuna GPU, nessuna API a pagamento, nessun framework ML nel motore. Non modificare SteganoLab. Lingua iniziale italiana, predisposizione i18n. Licenza MIT confermata. Non creare repository, pubblicare o implementare codice sulla sola base di questo documento: attendere approvazione esplicita.
 
 Ambito iniziale: reti feed-forward dense, supervisione, regressione e classificazione. Connessioni disattivabili; niente cicli, CNN, RNN, transformer o addestramento di LLM. Non presentare le reti del laboratorio come equivalenti ai modelli generativi commerciali.
 
 ## 2. Architettura
 
-Stack proposto: React, TypeScript strict, Vite, SVG per rete interattiva (D3 opzionale per geometria), Recharts per grafici, Vitest e Playwright per test, Web Workers per addestramento. Dipendenze UI ammesse, ma nessuna dipendenza ML o autodifferenziazione nel core. Hosting statico GitHub Pages/Netlify; base path configurabile, routing compatibile con hosting statico. Lockfile e versione Node LTS documentati.
+Stack approvato in M0: React, TypeScript strict, Vite, SVG per rete interattiva, Recharts per grafici, Vitest e Playwright per test, ESLint e GitHub Actions per la qualità, Web Workers per addestramento. Dipendenze UI ammesse, ma nessuna dipendenza ML o autodifferenziazione nel core. Hosting statico GitHub Pages; base path configurabile, routing compatibile con hosting statico. Lockfile e versione Node LTS documentati.
 
 Separare dominio, orchestrazione e presentazione. Struttura indicativa, non codice da creare ora:
 
@@ -53,7 +55,7 @@ src/
   tests/         # fixture condivise
 ```
 
-Il core non dipende da React, DOM, worker, storage o tempo di sistema. Funzioni matematiche deterministiche con input espliciti; usare Float64Array o array numerici con forma documentata. UI non calcola gradienti: consuma risultati del core. Un solo motore per esecuzione rapida e didattica, con tracciamento opzionale; evitare due implementazioni divergenti.
+Il core non dipende da React, DOM, worker, storage o tempo di sistema. Funzioni matematiche deterministiche con input espliciti; usare Float64Array in ordine per righe e maschere Uint8Array. UI non calcola gradienti: consuma risultati del core. Un solo motore per esecuzione rapida e didattica, con tracciamento opzionale; evitare due implementazioni divergenti.
 
 Il worker possiede lo stato autorevole della sessione attiva. Messaggi tipizzati: init, start, pause, step, seek, reset, edit, snapshot, error; ogni comando include sessionId e requestId, ogni risposta include revisione monotona. Ignorare risposte obsolete. Un solo comando mutante in volo; pausa confermata a confine atomico. Snapshot immutabili per UI; trasferire copie, non buffer autorevoli. Aggiornamenti grafici limitati a circa 10–20 Hz in modalità rapida; nessun campionamento delle operazioni in modalità micro-step.
 
@@ -98,7 +100,7 @@ Tutti i gradienti di un batch sono calcolati sui medesimi parametri pre-update. 
 
 ### 4.4 Inizializzazione e riproducibilità
 
-Manuale, uniforme con intervallo configurabile, Xavier uniforme ±sqrt(6/(fanIn+fanOut)), He uniforme ±sqrt(6/fanIn). Bias iniziali zero salvo scelta manuale. RNG seedable con algoritmo/versione documentati; shuffle Fisher–Yates. Seed separati o stream espliciti per inizializzazione, split e shuffle. Inizializzazione tutta a zero consentita come esperimento di simmetria, con avviso.
+Manuale, uniforme con intervallo configurabile, Xavier uniforme ±sqrt(6/(fanIn+fanOut)), He uniforme ±sqrt(6/fanIn). Bias iniziali zero salvo scelta manuale. RNG seedable Mulberry32 con algoritmo/versione documentati; shuffle Fisher–Yates. Stream separati ed espliciti per inizializzazione, split e shuffle. Inizializzazione tutta a zero consentita come esperimento di simmetria, con avviso.
 
 ### 4.5 Stabilità
 
@@ -107,6 +109,8 @@ Controllare NaN/Infinity a forward, loss, gradienti e prima del commit; in caso 
 ## 5. Interfaccia
 
 Layout desktop: barra superiore con progetto, salvataggio, guida; pannello sinistro configurazione; canvas centrale rete; inspector destro; pannello inferiore controlli temporali e metriche. Su schermi piccoli pannelli a schede, canvas zoomabile. Tutte le funzioni essenziali accessibili anche senza mouse.
+
+Tema scuro globale con testo chiaro, come richiesto dal docente in M1. In ogni sezione, anche nelle milestone successive, affiancare ai titoli e ai controlli significativi icone informative con spiegazioni chiare e concise, comprensibili agli studenti. Illustrare la funzione delle diverse parti dell'applicazione e rendere le spiegazioni accessibili al passaggio del mouse, tramite tastiera e touch.
 
 Ambienti: Costruisci, Dataset, Addestra, Analizza, Interroga, Esperimenti. Stato condiviso senza perdita di dati al cambio vista.
 
@@ -140,7 +144,7 @@ Navigazione avanti/indietro con slider temporale, pulsanti e selezione per epoca
 
 Strategia: checkpoint completi periodici a confini batch (parametri, RNG, ordine, contatori, metriche, config e dataset versionati), log deterministico degli eventi e comandi, replay dal checkpoint più vicino. Per micro-step ripristinare cache, accumulatori e fase mediante replay; nessuna inversione approssimata di SGD. Evitare snapshot completi per ogni prodotto. Verificare hash o equivalenza numerica dei checkpoint. Non usare clock reale per determinare il risultato del replay.
 
-Budget iniziale proposto 64 MiB per storia, configurabile entro limiti sicuri; checkpoint ogni 20 update, adattabile. Conservare checkpoint base del segmento disponibile; eliminare segmenti coerenti, non eventi isolati indispensabili. Indicare intervallo disponibile e avvisare prima della perdita di dettaglio. In modalità rapida conservare checkpoint e log sufficienti al replay; micro-step ricostruibili solo se dati/config e log necessari sono disponibili. Export storia opzionale; se omessa non promettere recupero temporale dopo reload.
+Budget iniziale approvato 64 MiB per storia, configurabile entro limiti sicuri; checkpoint ogni 20 update, adattabile. Conservare checkpoint base del segmento disponibile; eliminare segmenti coerenti, non eventi isolati indispensabili. Indicare intervallo disponibile e avvisare prima della perdita di dettaglio. In modalità rapida conservare checkpoint e log sufficienti al replay; micro-step ricostruibili solo se dati/config e log necessari sono disponibili. Export storia opzionale; se omessa non promettere recupero temporale dopo reload.
 
 ## 8. Dataset
 
@@ -189,7 +193,7 @@ Guida integrata in italiano con glossario, formule, esempi e riferimenti. Neural
 
 ## 13. Requisiti non funzionali
 
-Limiti iniziali proposti: 8 layer nascosti, 64 neuroni per layer, 20.000 parametri, 10.000 righe, file import 10 MiB; validare prima dell'allocazione. Preset didattici molto più piccoli; modalità etichette complete consigliata sotto 100 archi. Limiti da calibrare con benchmark, non dichiarati come misurati.
+Limiti iniziali approvati: 8 layer nascosti, 64 neuroni per layer, 20.000 parametri, 10.000 righe, file import 10 MiB; validare prima dell'allocazione. Preset didattici molto più piccoli; modalità etichette complete consigliata sotto 100 archi. Limiti da calibrare con benchmark, non dichiarati come misurati.
 
 Target browser Chrome/Edge/Firefox recenti, desktop e tablet; niente dipendenza da WebGL. Benchmark di riferimento su CPU ordinaria: rete 2→8→8→1, 1000 campioni, batch 16; UI reattiva durante training, pausa confermata entro 250 ms in condizioni normali, nessun blocco UI prolungato oltre 50 ms imputabile al training. Misurare e documentare hardware/browser; se target non raggiunto, ridurre chunk o frequenza snapshot. Worker fallback solo se esplicitamente limitato e segnalato.
 
@@ -247,7 +251,7 @@ M4 usa fixture dataset minime interne prima dell'editor M6. M5 può usare checkp
 | T21 | Worker obsoleto | Messaggi vecchi ignorati dopo reset/cambio progetto |
 | T22 | Tastiera e zoom | Tutte le azioni essenziali raggiungibili, nessun clipping critico |
 | T23 | Hosting statico | Build e asset funzionanti su root e sottopercorso |
-| T24 | Benchmark | Report misurato e target M13 rispettati o deroga approvata |
+| T24 | Benchmark | Report misurato e target del capitolo 13 rispettati o deroga approvata |
 
 ### 15.3 Definition of Done
 
@@ -261,4 +265,4 @@ Tutti i test pertinenti passano in CI; nessun errore TypeScript o lint bloccante
 4. Dopo autorizzazione, operare una milestone per volta; testare e riportare file modificati, comandi, esiti reali, screenshot se disponibili, limiti e prossimi passi. Fermarsi al gate per approvazione. Non eseguire push o deploy senza richiesta esplicita.
 5. Conservare documentazione tecnica e changelog; aggiornare specifica solo con decisioni approvate. Non introdurre servizi cloud o librerie ML senza consenso.
 
-Decisioni da confermare in M0: nome definitivo, repository e hosting, licenza, libreria grafici, limiti e budget storia, UX mobile, granularità micro-step, preset e criteri di challenge. Le scelte qui indicate sono proposte tecniche motivate, non vincoli già approvati dal docente.
+Decisioni confermate dal docente in M0 il 20 dicembre 2026: nome NeuralLab, repository esistente `slm1977/neurallab`, GitHub Pages, licenza MIT, Recharts, limiti iniziali del capitolo 13 e budget della storia del capitolo 7, UX responsive a schede con canvas zoomabile, micro-step per singola operazione didattica con commit atomico, preset del capitolo 8 e challenge con criteri quantitativi riproducibili e riflessioni dello studente. Le decisioni tecniche sono raccolte negli [ADR](docs/adr/README.md). I seed e le configurazioni didattiche che richiedono verifica sperimentale saranno fissati nelle milestone pertinenti.
