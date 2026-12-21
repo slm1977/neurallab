@@ -14,6 +14,7 @@ export function substitutedFormula(event: ForwardTraceEvent, precision: number):
     case 'bias':
       return `z = ${first} + (${second})`
     case 'activation':
+      if (event.masked) return 'a = 0 (ablazione)'
       return `a = ${event.activation ? it.neuron.activations[event.activation].name.toLowerCase() : 'f'}(${first})`
     case 'softmax-max':
       return `m = max(${event.operands.map(value => formatNumber(value, precision)).join('; ')})`

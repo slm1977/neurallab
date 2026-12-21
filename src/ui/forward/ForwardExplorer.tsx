@@ -14,11 +14,15 @@ import { formatNumber } from '../neuron/formatNumber'
 import { useNarrowViewport } from '../useNarrowViewport'
 import { ForwardInspector } from './ForwardInspector'
 import { ForwardTraceTable } from './ForwardTraceTable'
+import { normalizeInputs } from '../../datasets/normalization'
+import { DatasetError } from '../../datasets/dataset'
+import type { Normalization } from '../../datasets/types'
 import './forward.css'
 
 interface ForwardExplorerProps {
   network: Network
   revision: number
+  normalization?: Normalization
 }
 
 interface Run {
@@ -34,7 +38,7 @@ const panelNames: Record<Panel, string> = {
   inputs: it.editor.input, canvas: it.editor.canvas, inspector: it.editor.inspector, trace: it.forward.trace,
 }
 
-export function ForwardExplorer({ network, revision }: ForwardExplorerProps) {
+export function ForwardExplorer({ network, revision, normalization }: ForwardExplorerProps) {
   const inputIds = network.spec.layers[0].neuronIds
   const [drafts, setDrafts] = useState<Record<string, string>>(() =>
     Object.fromEntries(inputIds.map((id, index) => [id, index === 0 ? '1' : index === 1 ? '0.5' : '0'])),
@@ -70,7 +74,9 @@ export function ForwardExplorer({ network, revision }: ForwardExplorerProps) {
     }
 
     try {
-      const result = forwardNetwork(network, Float64Array.from(inputDrafts, Number), {
+      const raw = Float64Array.from(inputDrafts, Number)
+      const inputs = normalization ? normalizeInputs(raw, normalization) : raw
+      const result = forwardNetwork(network, inputs, {
         trace: true, sampleId: `manuale-${runCounter.current + 1}`, parameterRevision: revision,
       })
       runCounter.current += 1
@@ -81,6 +87,8 @@ export function ForwardExplorer({ network, revision }: ForwardExplorerProps) {
       if (error instanceof ForwardCalculationError) {
         const location = [error.layerId, error.neuronId, error.edgeId?.replace(':', '→')].filter(Boolean).join(' · ')
         setError({ message: `${it.neuron.errors[error.code]} (${location})` })
+      } else if (error instanceof DatasetError) {
+        setError({ message: error.message })
       } else if (error instanceof NetworkValidationError) {
         setError({ message: it.editor.errors[error.code] })
       } else {
@@ -183,6 +191,8 @@ export function ForwardExplorer({ network, revision }: ForwardExplorerProps) {
             <h3 id="forward-input-title">{it.forward.inputTitle}</h3>
             <InfoTip label={it.forward.inputTitle} description={it.forward.help.inputs} />
           </div>
+          {normalization && <div className="forward-stale"><div className="label-with-info"><strong>Normalizzazione attiva</strong><InfoTip label="Normalizzazione attiva" description="Inserisci i dati nelle unità originali. La rete riceve gli ingressi trasformati con media e deviazione calcolate esclusivamente sul training set della sessione." /></div>
+            <p className="small">Statistiche del dataset {normalization.datasetId}, revisione {normalization.datasetRevision}.</p></div>}
           <form className="forward-form" onSubmit={calculate} noValidate>
             <div className="forward-input-fields">
               {inputIds.map((id, index) => {
@@ -210,6 +220,7 @@ export function ForwardExplorer({ network, revision }: ForwardExplorerProps) {
               <InfoTip label={it.forward.run} description={it.forward.help.run} />
             </div>
           </form>
+          {run && normalization && !stale && <div className="forward-output-block"><div className="heading-with-info"><h4>Ingressi normalizzati</h4><InfoTip label="Ingressi normalizzati" description="Valori effettivamente ricevuti dai neuroni. La traccia usa questi valori." /></div><p data-testid="forward-normalized-inputs">{Array.from(run.result.input, format).join(' · ')}</p></div>}
           {run && (
             <div className="forward-output-block">
               <div className="heading-with-info">

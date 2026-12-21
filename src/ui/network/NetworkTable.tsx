@@ -76,7 +76,7 @@ export function NetworkTable({ network, layers, edges, selection, precision, onS
               {edges.slice(start, end).map(edge => (
                 <tr key={edge.id} aria-current={activeEvent?.edgeId === edge.id ? 'true' : undefined}>
                   <th scope="row">{edge.sourceId}{activeEvent?.edgeId === edge.id && <span> ▸</span>}</th><td>{edge.targetId}</td>
-                  <td>{formatSigned(edge.weight, precision)}</td><td>{edge.enabled ? it.editor.active : it.editor.inactive}</td>
+                  <td>{formatSigned(edge.weight, precision)}</td><td>{network.spec.ablatedNeuronIds?.includes(edge.sourceId) || network.spec.ablatedNeuronIds?.includes(edge.targetId) ? 'Ablazione' : edge.enabled ? it.editor.active : it.editor.inactive}</td>
                   {values && <td>{values.products.has(edge.id) ? formatNumber(values.products.get(edge.id)!, precision) : '—'}</td>}
                   {metric && <td>{metric.values.has(edge.id) ? formatNumber(metric.values.get(edge.id)!, precision) : '—'}</td>}
                   <td>{inspect('edge', edge.id)}</td>
@@ -96,7 +96,7 @@ export function NetworkTable({ network, layers, edges, selection, precision, onS
             <tbody>
               {neurons.slice(start, end).map(neuron => (
                 <tr key={neuron.id} aria-current={activeEvent?.neuronId === neuron.id ? 'true' : undefined}>
-                  <th scope="row">{neuron.id}{activeEvent?.neuronId === neuron.id && <span> ▸</span>}</th><td>{neuron.label}</td>
+                  <th scope="row">{neuron.id}{activeEvent?.neuronId === neuron.id && <span> ▸</span>}</th><td>{neuron.label}{network.spec.ablatedNeuronIds?.includes(neuron.id) ? ' · ablato' : ''}</td>
                   <td>{neuron.activation ? it.neuron.activations[neuron.activation].name : '—'}</td>
                   <td>{neuron.bias === null ? '—' : formatNumber(neuron.bias, precision)}</td>
                   {values && <><td>{values.nodes.get(neuron.id)!.z === null ? '—' : formatNumber(values.nodes.get(neuron.id)!.z!, precision)}</td>

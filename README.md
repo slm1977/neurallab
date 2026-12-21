@@ -1,8 +1,10 @@
 # NeuralLab
 
+**Versione 1.0.0** · Software realizzato da Stefano Leone Monni esclusivamente per scopi didattici ed educativi · Licenza [MIT](LICENSE).
+
 Laboratorio web interattivo per comprendere, costruire e addestrare reti neurali al liceo scientifico. Build. Train. Understand.
 
-Le milestone M0–M4 sono state accettate. M5 introduce il debugger per singola operazione e la Time Machine con checkpoint, replay e ripresa dal passato.
+Le milestone M0–M10 del laboratorio sono implementate. Il percorso didattico comprende microscopio, rete, training e Time Machine, dataset, analisi, inferenza, esperimenti, progetti e funzionalità avanzate. I report documentano le verifiche e i limiti.
 
 ## Avvio locale
 
@@ -46,7 +48,7 @@ Il forward è un'inferenza deterministica e conserva i parametri.
 
 ## Addestra la rete
 
-1. In «Costruisci» configura dimensioni, attivazioni, maschere e pesi iniziali. In «Addestra» scegli uno degli esempi interni. Gli esempi AND, OR e XOR richiedono 2 ingressi e 1 uscita sigmoid, la regressione lineare 2 ingressi e 1 uscita identità, le tre classi 2 ingressi e 3 uscite softmax.
+1. In «Costruisci» configura dimensioni, attivazioni, maschere e pesi iniziali. In «Dataset» prepara i campioni da usare per il training, oppure scegli uno degli esempi rapidi in «Addestra». Gli esempi AND, OR e XOR richiedono 2 ingressi e 1 uscita sigmoid, la regressione lineare 2 ingressi e 1 uscita identità, le tre classi 2 ingressi e 3 uscite softmax.
 2. Scegli la funzione di loss compatibile (BCE o MSE per sigmoid, MSE per identità, CE per softmax), learning rate, dimensione batch, seed dello shuffle ed epoche massime. «Prepara sessione» conserva esattamente i parametri iniziali. Il Worker esegue tutto l'addestramento nel browser.
 3. «Avvia» esegue automaticamente le fasi. «Pausa» e «Stop» conservano fase, campione e batch in corso. «Micro-step», «Passo fase», «Passo campione», «Passo batch» e «Passo epoca» permettono di avanzare con granularità diverse. Le velocità Lenta e Normale mostrano una operazione alla volta. Prima di UPDATE, osserva la proposta di aggiornamento nella tabella. I pesi effettivi cambiano soltanto al commit del batch.
 4. Nei pannelli Calcolo del campione e Gradienti scegli layer e neurone. Osserva input, target, uscita, loss, z, a, derivata, delta, gradiente del campione, gradiente medio del batch, pesi/bias prima e dopo. Su mobile usa le schede Configura, Controlli, Calcoli, Gradienti e Debugger.
@@ -68,7 +70,33 @@ Costruisci 2 → 3 → 1 con tanh nel layer nascosto e sigmoid in uscita. Inizia
 
 Per una prova semplice con AND, scegli batch 1 e shuffle disattivato. Avanza fino a UPDATE, osserva il bias proposto, completa il commit, torna indietro di un'operazione e confronta i valori. Torna al presente oppure conferma la ripresa da prima dell'aggiornamento. Il successivo commit riproduce gli stessi parametri.
 
-La creazione e importazione di dataset propri appartengono a M6.
+## Dataset
+
+Apri la sezione **Dataset**. La compatibilità in alto indica le dimensioni necessarie della rete e l'attivazione di uscita. Il dataset attivo è condiviso con Addestra.
+
+1. In «Preset didattici» scegli AND, OR, XOR, NOT, punti separabili, cerchi, spirali, regressione lineare/non lineare, dati rumorosi/sbilanciati o cifre sintetiche 5×7. Per i preset generati scegli seed e numero di campioni. Gli esempi sintetici partono da una suddivisione 70/15/15. Le tabelle logiche minuscole utilizzano tutte le righe per il training.
+2. In alternativa crea un dataset vuoto con nome, tipo di problema, numero di feature e target. Nella scheda Tabella aggiungi/elimina righe, rinomina e aggiungi/elimina colonne, modifica le celle e conferma con Invio o cambio campo. Per classificazione multiclasse la classe selezionata determina atomicamente il target one-hot. Usa Copia tabella per gli appunti o incolla un blocco di celle tabulate a partire dalla cella scelta. La tabella è paginata e filtrabile per partizione.
+3. Per classificazione con due feature apri «Punti 2D». Seleziona la classe dei nuovi punti e clicca sullo sfondo per crearli. Seleziona e trascina un punto per modificarne le coordinate; cambia classe o elimina il campione. Per regressione con una feature e un target, il grafico mostra coppie x/y. «Annulla modifica» ripristina le modifiche grafiche recenti. Le forme indicano la partizione e i colori/etichette indicano la classe. La tabella consente le stesse modifiche numeriche da tastiera.
+4. Il preset Cifre sintetiche permette di modificare 35 pixel in una griglia 5×7, aggiungere una cifra, scegliere la classe tra 0 e 9 e caricare il template sintetico. Le perturbazioni sono generate deterministicamente. I campioni sono sintetici.
+5. In «Importa» seleziona un file locale CSV/TSV o JSON (massimo 10 MiB), oppure incolla il contenuto. Per CSV scegli delimitatore e separatore decimale, visualizza l'anteprima, associa le colonne a Feature, Target o Ignora e scegli il tipo di problema. Premi «Importa dataset» per applicare la sostituzione. Righe malformate, valori non finiti, target incoerenti e JSON di schema incompatibile vengono rifiutati prima di applicare il nuovo dataset. «Esporta JSON» scarica un documento versionato reimportabile con valori originali, ID, partizioni, metadata e opzione di normalizzazione. Il limite di 10 MiB vale anche per l'export reimportabile.
+6. In «Suddivisione» configura le percentuali validation/test e il seed; il training riceve la quota restante. Per classificazione la stratificazione distribuisce le classi proporzionalmente quando possibile. Ogni riga appartiene a una sola partizione. Puoi cambiare manualmente le partizioni nella tabella per i dataset ordinari.
+7. Con «Standardizza ingressi (z-score)» vengono calcolate media e deviazione delle feature sui soli campioni train. Validation, test e inferenza riusano le stesse statistiche congelate quando prepari la sessione. Le feature costanti usano divisore 1. La tabella Dataset conserva gli ingressi originali e Addestra mostra gli ingressi effettivi usati dal Worker.
+8. Apri Costruisci per adeguare la rete e Addestra per avviare SGD. Durante una sessione i dati e la rete sono consultabili. Chiudi la sessione per modificare l'editor. Una sessione usa il dataset, le partizioni e le statistiche congelate, così la Time Machine può riprodurre le operazioni.
+
+Per interrogare la rete dopo il training apri **Interroga** (oppure Propagazione per lo schema dettagliato) e inserisci i valori nelle unità originali. Se era attiva la standardizzazione, la vista mostra gli ingressi normalizzati con le statistiche della sessione associata ai parametri condivisi. La rete conserva tale trasformazione anche dopo la chiusura della sessione. La modifica della struttura degli ingressi invalida la trasformazione incompatibile.
+
+## Analizza e interroga
+
+In Analizza consulta le metriche per epoca, la distribuzione dei parametri e lo storico del parametro selezionato ai checkpoint della Time Machine. Scegli una partizione e valuta su richiesta loss, accuracy o MAE/MSE, matrice di confusione e metriche per classe. La griglia di decisione 2D supporta risoluzioni 20–200; la curva di regressione è disponibile con una feature e un target.
+
+In Interroga inserisci gli ingressi numerici oppure carica una riga di dataset, scegli il confronto con target e premi Calcola previsione. L'uscita, la classe e la traccia derivano dal core e dalla revisione indicata. La normalizzazione congelata è riutilizzata automaticamente.
+
+## Esperimenti, progetti e laboratorio avanzato
+
+- Esperimenti E01–E12: schede con ipotesi, configurazione riproducibile, passi, domande e criteri di successo. Esporta la relazione Markdown.
+- Progetto: esporta e recupera rete, dati, parametri, split e configurazione in JSON v1, con anteprima e conferma. La nuova sessione parte dai parametri confermati. Autosave locale opzionale in IndexedDB. Esporta dataset CSV; le metriche CSV sono in Analizza.
+- Avanzato: confronto di due sessioni A/B con budget comune, modifica manuale dei parametri e registro, ablazione di neuroni nascosti temporanea o applicata al training, challenge quantitativo XOR e inspector del codice reale.
+- Guida: percorso integrato in italiano, formule, glossario e riferimenti. Vedi anche la [guida didattica](docs/GUIDA.md).
 
 ## Microscopio del neurone
 
@@ -80,7 +108,7 @@ L'esempio iniziale contiene due ingressi, x₁ = 1 e x₂ = 0,5, i pesi w₁ = 0
 4. Variare i decimali visualizzati per confrontare i risultati. La precisione interna rimane Float64. Il grafico rappresenta la finestra −6 ≤ z ≤ 6 e indica quando z esce da questo intervallo.
 5. In caso di campo non valido o overflow, leggere l'errore e correggere il valore. Il microscopio conserva l'ultima configurazione valida. Il pulsante «Ripristina esempio» riporta i parametri e l'attivazione alla fixture iniziale.
 
-Tutti i campi e cursori sono azionabili da tastiera. La tabella e le formule testuali offrono un'alternativa allo schema SVG. Su schermi stretti i pannelli del microscopio si dispongono verticalmente e lo schema è scorribile. Il tema globale è scuro, con testo chiaro.
+Tutti i campi e cursori sono azionabili da tastiera. La tabella e le formule testuali offrono un'alternativa allo schema SVG. Su schermi stretti i pannelli del microscopio si dispongono verticalmente e lo schema è scorribile. Il tema iniziale è scuro, con testo chiaro. È disponibile anche un tema chiaro selezionabile.
 
 Le icone informative «i» accanto ai titoli e ai controlli spiegano a cosa servono le varie parti del laboratorio. Passare il mouse sull'icona, raggiungerla con Tab oppure toccarla per leggere la spiegazione. Esc o un tocco all'esterno chiude il riquadro.
 
@@ -96,6 +124,7 @@ npm run test:e2e
 npm audit
 # Benchmark del Worker (dopo la build e con i browser installati)
 node tests/benchmarks/training.mjs
+node tests/benchmarks/dataset-ui.mjs
 ```
 
 Su Linux, se mancano le librerie di sistema richieste dai browser, usare `npx playwright install --with-deps chromium firefox`.
@@ -121,6 +150,16 @@ La build è in `dist/`. Per il sottopercorso del repository usare `npm run build
 - [Report M3](docs/milestones/M3.md)
 - [Report M4](docs/milestones/M4.md)
 - [Report M5](docs/milestones/M5.md)
+- [Report M6](docs/milestones/M6.md)
+- [Report M7](docs/milestones/M7.md)
+- [Report M8](docs/milestones/M8.md)
+- [Report M9](docs/milestones/M9.md)
+- [Report M10](docs/milestones/M10.md)
+- [Guida didattica](docs/GUIDA.md)
+- [NeuralLab Tutor](docs/TUTOR.md)
+- [Preparazione pubblicazione](docs/PUBBLICAZIONE.md)
 - [Changelog](CHANGELOG.md)
 
-Licenza [MIT](LICENSE).
+## Crediti e licenza
+
+Copyright © 2026 Stefano Leone Monni. Distribuito con licenza [MIT](LICENSE).

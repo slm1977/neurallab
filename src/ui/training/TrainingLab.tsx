@@ -1,11 +1,16 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import type { Network } from '../../core/network'
 import type { LossKind } from '../../core/trainingMath'
+import type { TrainingSettings } from '../../project/settings'
+import { taskLoss as defaultLoss } from '../../analysis/evaluate'
+import { settingsConfig } from '../../project/settings'
 import { trainingFixtures } from '../../datasets/trainingFixtures'
+import type { LabDataset, TrainingDataset } from '../../datasets/types'
+import { prepareTrainingDataset } from '../../datasets/normalization'
 import { trainingIt as t } from '../../i18n/training'
 import { validateTraining } from '../../training/session'
-import type { StepMode, TrainingConfig } from '../../training/session'
+import type { StepMode } from '../../training/session'
 import type { useTraining } from '../../state/useTraining'
 import { InfoTip } from '../InfoTip'
 import { useNarrowViewport } from '../useNarrowViewport'
@@ -30,7 +35,6 @@ const steps: { mode: StepMode; label: string }[] = [
   { mode: 'micro', label: 'Micro-step' }, { mode: 'phase', label: 'Passo fase' }, { mode: 'sample', label: 'Passo campione' },
   { mode: 'batch', label: 'Passo batch' }, { mode: 'epoch', label: 'Passo epoca' },
 ]
-const defaultDrafts = { learningRate: '0.5', batchSize: '4', seed: '42', maxEpochs: '2000' }
 const numericFields = [
   { key: 'learningRate', label: 'Learning rate η' }, { key: 'batchSize', label: 'Dimensione batch' },
   { key: 'seed', label: 'Seed shuffle' }, { key: 'maxEpochs', label: 'Epoche massime' },
@@ -39,13 +43,15 @@ const panelNames = { config: 'Configura', controls: 'Controlli', sample: 'Calcol
 type Panel = keyof typeof panelNames
 const fmt = (value: number | null | undefined) => value == null ? '—' : formatNumber(value, 6)
 
-export function TrainingLab({ network, training }: { network: Network; training: ReturnType<typeof useTraining> }) {
-  const [datasetId, setDatasetId] = useState('and')
-  const [loss, setLoss] = useState<LossKind>('bce')
-  const [drafts, setDrafts] = useState(defaultDrafts)
-  const [shuffle, setShuffle] = useState(true)
-  const [historyMiB, setHistoryMiB] = useState(64)
-  const [speed, setSpeed] = useState<'slow' | 'normal' | 'fast'>('fast')
+export function TrainingLab({ network, training, source, onFixtureChange, visible, settings, onSettingsChange }: { network: Network; training: ReturnType<typeof useTraining>; source: LabDataset; onFixtureChange: (id: string) => boolean; visible: boolean; settings: TrainingSettings; onSettingsChange: (settings: TrainingSettings) => void }) {
+  const { lossChoice, drafts, shuffle, historyMiB, speed } = settings
+  const loss = lossChoice.task === source.task ? lossChoice.loss : defaultLoss(source.task)
+  const [samplePage, setSamplePage] = useState(0)
+  const setLossChoice = (lossChoice: TrainingSettings['lossChoice']) => onSettingsChange({ ...settings, lossChoice })
+  const setDrafts = (drafts: TrainingSettings['drafts']) => onSettingsChange({ ...settings, drafts })
+  const setShuffle = (shuffle: boolean) => onSettingsChange({ ...settings, shuffle })
+  const setHistoryMiB = (historyMiB: number) => onSettingsChange({ ...settings, historyMiB })
+  const setSpeed = (speed: TrainingSettings['speed']) => onSettingsChange({ ...settings, speed })
   const [activePanel, setActivePanel] = useState<Panel>('config')
   const mobile = useNarrowViewport()
   const tabRefs = useRef<Partial<Record<Panel, HTMLButtonElement | null>>>({})
@@ -77,12 +83,20 @@ export function TrainingLab({ network, training }: { network: Network; training:
       'aria-labelledby': mobile ? `training-tab-${panel}` : heading,
       hidden: mobile && selectedPanel !== panel, tabIndex: mobile ? 0 : undefined }
   }
-  const dataset = trainingFixtures.find(item => item.id === datasetId)!
-  const config: TrainingConfig = { loss, learningRate: Number(drafts.learningRate), batchSize: Number(drafts.batchSize),
-    seed: Number(drafts.seed), maxEpochs: Number(drafts.maxEpochs), shuffle }
+  const prepared = useMemo((): { dataset: TrainingDataset; error: string } => {
+    if (!active && !visible) return { dataset: { ...source, train: source.rows.filter(row => row.split === 'train') }, error: '' }
+    try { return { dataset: prepareTrainingDataset(source), error: '' } }
+    catch (error) { return { dataset: { ...source, train: source.rows.filter(row => row.split === 'train') }, error: error instanceof Error ? error.message : String(error) } }
+  }, [source, active, visible])
+  const dataset = prepared.dataset
+  const pageSize = 12
+  const page = Math.min(samplePage, Math.max(0, Math.ceil(dataset.train.length / pageSize) - 1))
+  const shownRows = dataset.train.slice(page * pageSize, (page + 1) * pageSize)
+  const config = settingsConfig(settings, source.task)
   let invalid = ''
-  if (!active) {
+  if (!active && visible) {
     try {
+      if (prepared.error) throw new Error(prepared.error)
       if (Object.values(drafts).some(value => value.trim() === '')) throw new Error('Compila tutti i campi numerici.')
       validateTraining(network, dataset, config)
     } catch (reason) { invalid = reason instanceof Error ? reason.message : String(reason) }
@@ -108,6 +122,11 @@ export function TrainingLab({ network, training }: { network: Network; training:
           <Metric label="MSE train" help={t.help.mse} value={fmt(metrics?.mse)} testId="training-mse" />
         </> : <Metric label="Accuracy train" help={t.help.accuracy} value={metrics?.accuracy == null ? '—' : `${fmt(metrics.accuracy * 100)}%`} testId="training-accuracy" />}
       </div>
+      {snapshot?.validationMetrics && <div className="metrics training-metrics" aria-label="Metriche di validazione">
+        <Metric label="Loss validation" help="Errore medio sulla partizione di validazione, valutata a fine epoca con i parametri correnti." value={fmt(snapshot.validationMetrics.loss)} testId="validation-loss" />
+        {dataset.task === 'regression' ? <Metric label="MAE validation" help="Errore assoluto medio sugli esempi di validation." value={fmt(snapshot.validationMetrics.mae)} testId="validation-mae" /> : <Metric label="Accuracy validation" help="Percentuale di classificazioni corrette nella partizione validation." value={`${fmt((snapshot.validationMetrics.accuracy ?? 0) * 100)}%`} testId="validation-accuracy" />}
+      </div>}
+      {snapshot?.validationError && <p className="error-message small" role="status">Metriche di validazione non disponibili: {snapshot.validationError}</p>}
       {mobile && <div className="segmented editor-tabs training-tabs" role="tablist" aria-label="Pannelli di addestramento">
         {panels.map(panel => <button key={panel} id={`training-tab-${panel}`} ref={element => { tabRefs.current[panel] = element }}
           type="button" role="tab" aria-selected={selectedPanel === panel} tabIndex={selectedPanel === panel ? 0 : -1}
@@ -118,30 +137,33 @@ export function TrainingLab({ network, training }: { network: Network; training:
           <section className="panel" aria-labelledby="training-data-title">
             <div className="heading-with-info"><h3 id="training-data-title">Esempi di addestramento</h3><InfoTip label="Esempi di addestramento" description={t.help.dataset} /></div>
             <div className="select-control"><div className="label-with-info"><label htmlFor="training-dataset">Dataset</label><InfoTip label="Dataset" description={t.help.dataset} /></div>
-              <select id="training-dataset" disabled={active} value={datasetId} onChange={event => {
-                const next = trainingFixtures.find(item => item.id === event.target.value)!
-                setDatasetId(next.id)
-                setLoss(next.task === 'binary' ? 'bce' : next.task === 'regression' ? 'mse' : 'ce')
-              }}>{trainingFixtures.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select>
+              <select id="training-dataset" disabled={active} value={source.id} onChange={event => {
+                const next = trainingFixtures.find(item => item.id === event.target.value)
+                if (next && onFixtureChange(next.id)) { setLossChoice({ task: next.task, loss: defaultLoss(next.task) }); setSamplePage(0) }
+              }}>{trainingFixtures.map(item => <option value={item.id} key={item.id}>{item.id === source.id ? source.name : item.name}</option>)}
+                {!trainingFixtures.some(item => item.id === source.id) && <option value={source.id}>{source.name}</option>}
+              </select>
             </div>
             <div className="training-table-scroll" role="region" tabIndex={0} aria-label="Righe di training"><table className="network-table training-dataset-table">
               <thead><tr><th scope="col">N.</th>{dataset.featureNames.map(name => <th scope="col" key={name}>{name}</th>)}{dataset.targetNames.map(name => <th scope="col" key={name}>{name}</th>)}</tr></thead>
-              <tbody>{dataset.train.map((sample, i) => <tr key={sample.id} className={snapshot?.calculation?.sample.id === sample.id ? 'training-current-sample' : undefined}><th scope="row">{i + 1}{snapshot?.calculation?.sample.id === sample.id && <span aria-label="Campione corrente"> ▸</span>}</th>
+              <tbody>{shownRows.map((sample, i) => <tr key={sample.id} className={snapshot?.calculation?.sample.id === sample.id ? 'training-current-sample' : undefined}><th scope="row">{page * pageSize + i + 1}{snapshot?.calculation?.sample.id === sample.id && <span aria-label="Campione corrente"> ▸</span>}</th>
                 {Array.from(sample.x, (value, j) => <td key={`x${j}`}>{fmt(value)}</td>)}{Array.from(sample.y, (value, j) => <td key={`y${j}`}>{fmt(value)}</td>)}</tr>)}</tbody>
             </table></div>
-            <p className="secondary small">Tutte le {dataset.train.length} righe sono usate per il training. Le metriche misurano l’apprendimento di questi esempi.</p>
+            {dataset.train.length > pageSize && <div className="table-pagination"><button type="button" className="network-button small-button" disabled={page === 0} onClick={() => setSamplePage(page - 1)}>Precedente</button><span className="small">{page * pageSize + 1}–{Math.min(dataset.train.length, (page + 1) * pageSize)} / {dataset.train.length}</span><button type="button" className="network-button small-button" disabled={(page + 1) * pageSize >= dataset.train.length} onClick={() => setSamplePage(page + 1)}>Successiva</button></div>}
+            <p className="secondary small" data-testid="training-split-counts">Training: {dataset.train.length} · Validation: {dataset.validation?.length ?? source.rows.filter(row => row.split === 'validation').length} · Test: {dataset.test?.length ?? source.rows.filter(row => row.split === 'test').length}</p>
+            <p className="secondary small">{source.normalize ? 'La tabella usa gli ingressi normalizzati con statistiche del training.' : 'La tabella contiene i soli campioni di training.'} {source.rows.length === dataset.train.length ? 'Le metriche riguardano tutti gli esempi disponibili.' : 'Validation è valutata a fine epoca. Il test è riservato alla valutazione su richiesta.'}</p>
           </section>
           <section className="panel" aria-labelledby="training-config-title">
             <div className="heading-with-info"><h3 id="training-config-title">Configurazione SGD</h3><InfoTip label="Configurazione SGD" description={t.help.config} /></div>
             <div className="select-control"><div className="label-with-info"><label htmlFor="training-loss-kind">Funzione di loss</label><InfoTip label="Funzione di loss" description={t.help.loss} /></div>
-              <select id="training-loss-kind" disabled={active} value={loss} onChange={event => setLoss(event.target.value as LossKind)}>
+              <select id="training-loss-kind" disabled={active} value={loss} onChange={event => setLossChoice({ task: source.task, loss: event.target.value as LossKind })}>
                 <option value="mse">MSE — errore quadratico medio</option><option value="bce">BCE — binaria</option><option value="ce">CE — multiclasse</option>
               </select>
             </div>
             {numericFields.map(({ key, label }) => <div className="select-control" key={key}>
               <div className="label-with-info"><label htmlFor={`training-${key}`}>{label}</label><InfoTip label={label} description={key === 'maxEpochs' ? t.help.epochs : t.help[key]} /></div>
               <input id={`training-${key}`} type="number" step={key === 'learningRate' ? 'any' : 1} disabled={active} value={drafts[key]}
-                onChange={event => setDrafts(previous => ({ ...previous, [key]: event.target.value }))} />
+                onChange={event => setDrafts({ ...drafts, [key]: event.target.value })} />
             </div>)}
             <div className="label-with-info"><label className="training-checkbox"><input type="checkbox" checked={shuffle} disabled={active} onChange={event => setShuffle(event.target.checked)} /> Mescola a ogni epoca</label><InfoTip label="Mescola a ogni epoca" description={t.help.shuffle} /></div>
             <div className="select-control"><div className="label-with-info"><label htmlFor="training-history-budget">Budget Time Machine</label><InfoTip label="Budget Time Machine" description="Imposta quanta memoria può usare la storia. Quando si riempie, i segmenti più vecchi vengono rimossi e l’intervallo disponibile avanza." /></div>

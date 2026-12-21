@@ -1,3 +1,4 @@
+import type { EpochPoint, ParameterPoint, ParameterSelection } from '../analysis/history'
 import type { Network } from '../core/network'
 import type { TrainingDataset } from '../datasets/trainingFixtures'
 import type { StepMode, TrainingConfig, TrainingSnapshot } from '../training/session'
@@ -15,13 +16,15 @@ export type TrainingCommand = Identity & (
   | { type: 'pause' | 'stop' | 'reset' | 'return-live' }
   | { type: 'seek'; target: SeekTarget }
   | { type: 'resume-here'; confirmed: boolean }
+  | { type: 'parameter-history'; selection: ParameterSelection }
 )
 
 export type CommandPayload = TrainingCommand extends infer Command
   ? Command extends TrainingCommand ? Omit<Command, keyof Identity> : never : never
 
 export type TrainingResponse = Identity & { revision: number; ack: boolean } & (
-  | { type: 'snapshot'; snapshot: TrainingSnapshot; history: TimelineSummary }
+  | { type: 'snapshot'; snapshot: TrainingSnapshot; history: TimelineSummary; epochs?: EpochPoint[] }
+  | { type: 'parameter-history'; points: ParameterPoint[]; selection: ParameterSelection }
   | { type: 'error'; message: string }
 )
 

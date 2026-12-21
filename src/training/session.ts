@@ -62,6 +62,8 @@ export interface TrainingSnapshot {
   order: readonly number[]
   rng: number
   metrics: Metrics
+  validationMetrics: Metrics | null
+  validationError: string | null
   calculation: SampleCalculation | null
   update: BatchUpdate | null
   logicalIndex: number
@@ -95,7 +97,7 @@ export function validateTraining(network: Network, dataset: TrainingDataset, con
   const inputs = network.spec.layers[0].neuronIds.length
   const output = network.spec.layers.at(-1)!
   if (dataset.featureNames.length !== inputs || dataset.targetNames.length !== output.neuronIds.length ||
-    dataset.train.length === 0 || dataset.train.length > 10_000 || dataset.version !== 1) {
+    dataset.train.length === 0 || dataset.train.length + (dataset.validation?.length ?? 0) + (dataset.test?.length ?? 0) > 10_000 || dataset.version !== 1) {
     throw new TrainingError(`Dataset incompatibile: la rete richiede ${inputs} ingressi e ${output.neuronIds.length} uscite.`)
   }
   if ((dataset.task === 'binary' && output.activation !== 'sigmoid') ||
@@ -103,8 +105,13 @@ export function validateTraining(network: Network, dataset: TrainingDataset, con
     (dataset.task === 'multiclass' && config.loss !== 'ce')) {
     throw new TrainingError('Dataset e configurazione incompatibili. Binario: sigmoid; regressione: identità + MSE; multiclasse: softmax + CE.')
   }
+  if (dataset.normalization && (dataset.normalization.features.length !== inputs || dataset.normalization.featureNames.length !== inputs ||
+    dataset.normalization.featureNames.some((name, i) => name !== dataset.featureNames[i]) || dataset.normalization.features.some(feature =>
+      ![feature.magnitude, feature.scaledMean, feature.scaledStd, feature.mean, feature.std].every(Number.isFinite) || feature.magnitude < 0 || feature.scaledStd < 0 || feature.std < 0))) {
+    throw new TrainingError('Statistiche di normalizzazione non valide.')
+  }
   const ids = new Set<string>()
-  for (const sample of dataset.train) {
+  for (const sample of [...dataset.train, ...(dataset.validation ?? []), ...(dataset.test ?? [])]) {
     if (!sample.id || ids.has(sample.id) || !(sample.x instanceof Float64Array) || sample.x.length !== inputs || !sample.x.every(Number.isFinite)) {
       throw new TrainingError(`Campione non valido (${sample.id}).`)
     }
@@ -147,12 +154,14 @@ function argmax(values: Float64Array): number {
 }
 
 /** Evaluate a frozen network on the train split, with no RNG or parameter mutation. */
-export function evaluateMetrics(network: Network, dataset: TrainingDataset, loss: LossKind, epoch: number): Metrics {
+export function evaluateMetrics(network: Network, dataset: TrainingDataset, loss: LossKind, epoch: number, split: 'train' | 'validation' = 'train'): Metrics {
   let meanLoss = 0
   let correct = 0
   let mae = 0
-  const n = dataset.train.length
-  for (const sample of dataset.train) {
+  const rows = dataset[split] ?? []
+  const n = rows.length
+  if (!n) throw new TrainingError('Partizione vuota per il calcolo delle metriche.')
+  for (const sample of rows) {
     const result = calculateForward(network, sample)
     meanLoss += calculateLoss(result, sample.y, loss).value / n
     if (dataset.task === 'regression') {
@@ -164,6 +173,15 @@ export function evaluateMetrics(network: Network, dataset: TrainingDataset, loss
   if (!Number.isFinite(meanLoss) || !Number.isFinite(mae)) throw new TrainingError('Metriche non finite sul training set.')
   return { epoch, loss: meanLoss, accuracy: dataset.task === 'regression' ? null : correct / n,
     mae: dataset.task === 'regression' ? mae : null, mse: dataset.task === 'regression' ? meanLoss : null }
+}
+
+function evaluateValidation(network: Network, dataset: TrainingDataset, loss: LossKind, epoch: number): Pick<TrainingSnapshot, 'validationMetrics' | 'validationError'> {
+  if (!dataset.validation?.length) return { validationMetrics: null, validationError: null }
+  try { return { validationMetrics: evaluateMetrics(network, dataset, loss, epoch, 'validation'), validationError: null } }
+  catch (error) {
+    // Evaluation is observational: even an unrepresentable validation prediction must not change SGD updates.
+    return { validationMetrics: null, validationError: error instanceof Error ? error.message : String(error) }
+  }
 }
 
 /** One mathematical phase is evaluated into a private plan. Its events can be consumed individually or all at once. */
@@ -197,7 +215,8 @@ export class TrainingSession {
     const { order, rng } = shuffleOrder(this.dataset.train.length, this.config.seed, this.config.shuffle)
     return { network, phase: 'READY', status: 'ready', error: null, epochs: 0, updates: 0, samples: 0,
       position: 0, batchSamples: 0, batchLength: Math.min(this.config.batchSize, order.length), order, rng,
-      metrics: evaluateMetrics(network, this.dataset, this.config.loss, 0), calculation: null, update: null,
+      metrics: evaluateMetrics(network, this.dataset, this.config.loss, 0),
+      ...evaluateValidation(network, this.dataset, this.config.loss, 0), calculation: null, update: null,
       logicalIndex: 0, event: null, phaseProgress: null }
   }
 
@@ -270,6 +289,7 @@ export class TrainingSession {
           s.updates++
           s.update = { ...s.update!, committed: true }
           s.metrics = metrics
+          if (endEpoch) Object.assign(s, evaluateValidation(candidate, this.dataset, this.config.loss, s.epochs + 1))
           s.phase = 'READY'
           s.batchSamples = 0
           accumulator = zeroGradients(candidate)

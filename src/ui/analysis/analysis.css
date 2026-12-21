@@ -1,0 +1,22 @@
+.analysis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; align-items: start; }
+.analysis-grid > * { min-width: 0; }
+.analysis-stack { display: grid; gap: 1rem; }
+.analysis-chart { margin: .75rem 0 0; background: var(--surface-muted); border: 1px solid var(--border); border-radius: .6rem; padding: .5rem; min-width: 0; }
+.analysis-chart svg, .analysis-chart canvas { display: block; width: 100%; height: auto; }
+.decision-grid { width: 100%; max-width: 34rem; justify-self: center; }
+.analysis-chart figcaption { display: flex; flex-wrap: wrap; gap: .75rem; font-size: .85rem; }
+.analysis-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .7rem; }
+.analysis-fields input, .analysis-fields select { width: 100%; min-width: 0; padding: .35rem; }
+.analysis-actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-block: .75rem; }
+.analysis-stack textarea { width: 100%; min-height: 5rem; background: var(--page); color: var(--ink); border: 1px solid var(--input-border); padding: .5rem; border-radius: .4rem; font: inherit; }
+.analysis-stack pre { overflow: auto; max-width: 100%; background: var(--page); padding: .75rem; border-radius: .4rem; }
+.analysis-grid .panel, .analysis-stack .panel { overflow-wrap: anywhere; }
+
+.analysis-stack label { display: grid; gap: .3rem; min-width: 0; overflow-wrap: anywhere; }
+.analysis-stack label:has(input[type="checkbox"]) { display: flex; align-items: flex-start; gap: .4rem; }
+.analysis-stack label > :is(input:not([type="checkbox"]), select, textarea) { min-width: 0; width: 100%; max-width: 100%; }
+.analysis-stack input[type="file"] { max-width: 100%; font-size: .85rem; }
+.analysis-stack .analysis-chart { min-width: 0; }
+.analysis-stack .formula-emphasis { overflow-wrap: anywhere; }
+.analysis-stack .network-button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.analysis-stack pre { min-width: 0; }

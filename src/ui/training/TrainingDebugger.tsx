@@ -107,7 +107,7 @@ export function TrainingDebugger({ snapshot, config, history, busy, canAdvance, 
               <p className="training-formula" data-testid="debugger-formula">{event.formula}</p>
               <dl className="debugger-operands">{event.operands.map((operand, i) => <div key={i}><dt>{operandNames(event, config)[i] ?? `Operando ${i + 1}`}</dt><dd>{fmt(operand)}</dd></div>)}</dl>
               <div className="debugger-result"><span>Risultato</span><strong data-testid="debugger-result">{fmt(event.result)}</strong></div>
-              {event.masked && <p className="secondary small">Connessione disattivata: il contributo è nullo e il peso è conservato.</p>}
+              {event.masked && <p className="secondary small">Maschera attiva: il contributo è nullo e i parametri interessati sono conservati.</p>}
               {event.epochCompleted !== undefined && <p className="timeline-notice">Epoca {event.epochCompleted} completata. Metriche di training aggiornate.{event.sessionCompleted ? ' Sessione completata.' : ''}</p>}
               {eventSelection && <div className="label-with-info"><button className="network-button" type="button" onClick={() => setPicked(eventSelection)}>Ispeziona elemento attivo</button><InfoTip label="Ispeziona elemento attivo" description="Seleziona l’arco o il neurone dell’operazione corrente per confrontare i suoi parametri." /></div>}
             </> : <p className="secondary">La rete è pronta. Avanza di una operazione per iniziare.</p>}

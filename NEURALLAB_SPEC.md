@@ -2,7 +2,7 @@
 
 **Versione:** 1.3 · 20 dicembre 2026
 
-**Stato:** gate M0–M4 accettati · implementazione M5 autorizzata, milestone successive soggette ai rispettivi gate
+**Stato:** gate M0–M5 accettati · M6–M10 implementate e collaudate localmente · consegna finale 21 dicembre 2026 · pubblicazione soggetta ad autorizzazione separata
 
 **Destinatari:** sviluppatori e agenti di coding; laboratorio per il liceo scientifico.
 

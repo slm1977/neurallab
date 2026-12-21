@@ -10,15 +10,16 @@ La [specifica tecnica](../NEURALLAB_SPEC.md) stabilisce requisiti e criteri di a
 | `src/training/` | Transazioni batch, macchina a stati, eventi, replay e timeline | M4 |
 | `src/worker/` | Worker e protocollo tipizzato delle sessioni | M4 |
 | `src/datasets/` | Fixture interne, validazione, preset, import, split e normalizzazione | M4, M6 |
-| `src/persistence/` | Schemi, import/export, migrazioni e autosave | M8 |
-| `src/experiments/` | Esperimenti e criteri di successo | M8 |
+| `src/analysis/` | Valutazione immutabile, serie storiche e griglia di predizione | M7 |
+| `src/project/` | Schemi, import/export, autosave, configurazioni ed esperimenti | M8 |
+| `src/ui/advanced/` | Confronto A/B, manual training, ablazione, challenge e sorgenti | M9 |
 | `src/ui/` | Componenti, viste, visualizzazione SVG, inspector e grafici | M0 |
 | `src/state/` | Stato di progetto, selettori e orchestrazione della UI | M2 |
 | `src/i18n/` | Cataloghi di testi e glossario | M0 |
 | `src/tests/` | Fixture e test d'integrazione | M0 |
 | `tests/e2e/` | Verifiche nel browser della build statica | M0 |
 
-M0 ha introdotto le cartelle necessarie alla demo e ai test. M1 popola `src/core/` con il neurone scalare e le attivazioni, ed estende `src/ui/neuron/` con il microscopio manuale. M2 aggiunge lo schema e le operazioni pure sulla rete in `src/core/network.ts`, il generatore in `src/core/rng.ts`, i selettori in `src/state/networkEditor.ts` e l'editor in `src/ui/network/`. M3 aggiunge il forward multistrato in `src/core/forward.ts`, i selettori dei risultati in `src/state/forwardExplorer.ts` e la vista di esplorazione in `src/ui/forward/`. M4 aggiunge `src/core/trainingMath.ts`, `src/training/session.ts`, le fixture in `src/datasets/`, il protocollo e il Worker in `src/worker/`, `src/state/useTraining.ts` e la vista `src/ui/training/`. M5 estende il motore con `src/training/events.ts`, `src/training/timeline.ts`, il debugger e la Time Machine in `src/ui/training/`. Le altre cartelle saranno create con i relativi moduli.
+M0 ha introdotto le cartelle necessarie alla demo e ai test. M1 popola `src/core/` con il neurone scalare e le attivazioni, ed estende `src/ui/neuron/` con il microscopio manuale. M2 aggiunge lo schema e le operazioni pure sulla rete in `src/core/network.ts`, il generatore in `src/core/rng.ts`, i selettori in `src/state/networkEditor.ts` e l'editor in `src/ui/network/`. M3 aggiunge il forward multistrato in `src/core/forward.ts`, i selettori dei risultati in `src/state/forwardExplorer.ts` e la vista di esplorazione in `src/ui/forward/`. M4 aggiunge `src/core/trainingMath.ts`, `src/training/session.ts`, le fixture in `src/datasets/`, il protocollo e il Worker in `src/worker/`, `src/state/useTraining.ts` e la vista `src/ui/training/`. M5 estende il motore con `src/training/events.ts`, `src/training/timeline.ts`, il debugger e la Time Machine in `src/ui/training/`. M6 estende `src/datasets/` con un modello editabile, i preset, import/export, split e normalizzazione e aggiunge `src/ui/dataset/`. M7–M10 aggiungono analisi, progetto, funzionalità avanzate e guida, mantenendo il core comune.
 
 ### Core del singolo neurone (M1)
 
@@ -79,6 +80,18 @@ La storia parte dal checkpoint zero, ne aggiunge uno ogni 20 update, con interva
 Seek valida l'intervallo e l'impronta del checkpoint precedente più vicino, crea una sessione di replay e avanza per fasi fino all'indice esatto. Se una fase è parziale, ricostruisce anche il piano e il cursore. Il Worker cede il controllo tra chunk di circa 8 ms; la richiesta è confermata al termine del replay. La consultazione storica è separata dal presente. Ritorno LIVE elimina la copia storica. Ripresa confermata sostituisce il presente con la copia storica, tronca gli indici e i checkpoint futuri e incrementa la diramazione. Reset ricrea il checkpoint zero. La UI aggiorna la rete condivisa soltanto dagli snapshot LIVE e filtra sessione, richiesta e revisione obsolete.
 
 La vista Addestra riusa NetworkCanvas con evidenziazione direzionale, selezione e tabella alternativa. Pesi attuali, gradienti del campione e variazioni del batch usano una scala fissa con saturazione a 3. L'operazione corrente mostra formula e operandi effettivi, mentre le cache e metriche sono riferite alle rispettive fasi e revisioni. La Time Machine offre navigazione fine, ricerca delle frontiere, stato LIVE/STORICO, avviso e intervallo disponibile. Il budget è configurabile prima della sessione e la ripresa dal passato richiede conferma. La storia rimane in memoria in M5.
+
+### Dataset e trasformazioni (M6)
+
+`LabDataset` in `src/datasets/types.ts` è il dataset canonico editabile di `App`. Contiene ID, versione schema, revisione, nome, task, nomi delle colonne, righe con vettori Float64Array, ID stabili e una partizione per riga. `editDataset` costruisce una nuova revisione solo dopo validazione completa. Le funzioni pure gestiscono modifiche di celle, righe, colonne e incolla rettangolare atomico. Il task prevede target numerici per regressione, binari 0/1 e one-hot per multiclasse. L'editor delle classi agisce sull'intero vettore target. Le forme sono controllate rispetto ai limiti di 64 feature, 64 target e 10.000 righe. Le tabelle logiche con fino a quattro righe mantengono tutto il training.
+
+`presets.ts` genera dati sintetici con Mulberry32 e usa uno stream di split separato da quello di generazione. Include porte logiche, punti separabili, cerchi, spirali, regressioni, dati rumorosi e sbilanciati, cifre con template 5×7 e perturbazioni. `splitDataset` calcola quote globali con arrotondamento a resti maggiori e mantiene almeno un campione di training. Per la classificazione distribuisce le quote tra gruppi di target, con correzione deterministica dei resti. La funzione assegna ogni ID esattamente a una partizione e conserva l'ordine originale nella tabella.
+
+`importExport.ts` contiene il parser CSV/TSV a stati (quoting, escape, newline tra virgolette, delimitatore esplicito) e la mappatura tipizzata feature/target/ignore. I valori sono convertiti con parsing decimale rigoroso. Il JSON `kind: neurallab-dataset`, `schemaVersion: 1` rappresenta i vettori come array numerici e conserva tutte le informazioni necessarie per ricostruire il dataset grezzo. Limita la dimensione a 10 MiB e valida dimensioni e tipi prima di allocare i vettori. La UI presenta un'anteprima prima della sostituzione. Il TSV per gli appunti neutralizza i prefissi di formula delle intestazioni.
+
+`fitNormalization` calcola media e deviazione standard di popolazione sui soli train, con aritmetica scalata per gestire valori finiti estremi. La trasformazione z-score riusa gli stessi parametri su tutte le partizioni, con divisore 1 per feature costanti. `prepareTrainingDataset` produce uno snapshot indipendente con partizioni numeriche normalizzate e statistiche congelate. Il Worker valida forme e ID sulle partizioni disgiunte, mescola e accumula gradienti sui soli train, calcola validation a fine epoca senza mutare RNG o gradienti e conserva test per valutazione successiva. Un errore di valutazione validation viene esposto nelle metriche e preserva il percorso SGD. La Time Machine usa lo stesso snapshot per tutti i replay.
+
+`App` conserva il dataset attivo e la trasformazione associata all'ultima sessione preparata con esito positivo. La vista Propagazione applica tale trasformazione agli ingressi originali, visualizzando quelli normalizzati effettivamente ricevuti dalla rete. Il cambio di struttura degli ingressi elimina la trasformazione incompatibile. Durante una sessione sono bloccate le modifiche al dataset e alla rete; chiusura o reset seguono il protocollo precedente. Le modifiche grafiche mantengono una pila di undo locale limitata a 20 stati precedenti. L'interfaccia è paginata, con schede per origine, tabella, punti, pixel, importazione e split. Per mantenere reattiva la UI con 1.000 campioni, i pannelli nascosti conservano lo stato locale senza ridisegnarsi a ogni snapshot del Worker e ricevono il presente aggiornato al passaggio di vista. Gli snapshot rapidi sono limitati a circa 10 Hz, mentre il micro-step pubblica ogni evento.
 
 ## Flusso di esecuzione previsto
 
@@ -143,3 +156,13 @@ La validazione delle forme e dei limiti precede le allocazioni. I valori UI sono
 | M10 | Guida completa, tutor e distribuzione | Audit, benchmark, build statica completa e approvazione separata alla pubblicazione |
 
 Ogni gate richiede demo, test, documentazione e report con esiti misurati. Il committente autorizza la milestone successiva dopo aver valutato il gate.
+
+## Analisi, progetto e confronto (M7–M10)
+
+L'analisi usa copie del modello/dataset e la normalizzazione associata alla rete. Le operazioni pesanti di valutazione e griglia avvengono in un Worker separato cancellabile. Le serie per epoca conservano al massimo 2.000 punti, con campionamento progressivo. Reset e cambio ramo troncano il futuro. La storia del parametro deriva dai checkpoint nel budget. SVG e Canvas nativi seguono il pattern delle viste precedenti e conservano le dipendenze.
+
+Il formato progetto JSON v1 valida topologia, forme, tipi, intervalli, ID e dimensioni, poi ricostruisce i buffer. La sessione worker è separata dal documento (`resumable: false`). L'autosalvataggio IndexedDB usa transazioni atomiche e il recupero passa dalla stessa anteprima dell'import.
+
+Il confronto crea due Worker con snapshot separati e configurazioni esplicite. Una maschera facoltativa degli ID di neuroni nascosti è indipendente dalle maschere delle connessioni e determina la maschera effettiva di forward, backprop e update. I valori dei parametri mascherati sono conservati. I sorgenti del Code Inspector sono importati come testo e caricati nel chunk Avanzato su richiesta.
+
+La build statica mantiene tutte le risorse sulla stessa origine con CSP e tema scuro iniziale; un comando permette il tema chiaro. Il tutor è documentato separatamente. La pubblicazione è autorizzata separatamente.

@@ -1,12 +1,15 @@
+import type { EpochPoint, ParameterPoint, ParameterSelection } from '../analysis/history'
 import { useEffect, useRef, useState } from 'react'
 import type { Network } from '../core/network'
-import type { TrainingDataset } from '../datasets/trainingFixtures'
+import type { TrainingDataset, Normalization } from '../datasets/types'
 import type { TrainingConfig, TrainingSnapshot } from '../training/session'
 import type { TimelineSummary } from '../training/timeline'
 import type { CommandPayload, TrainingResponse } from '../worker/protocol'
 import { isCurrentResponse } from '../worker/protocol'
 
-export function useTraining(onCommitted: (network: Network) => void) {
+export function useTraining(onCommitted: (network: Network, normalization?: Normalization) => void) {
+  const [epochs, setEpochs] = useState<EpochPoint[]>([])
+  const [parameterSeries, setParameterSeries] = useState<{ selection: ParameterSelection; points: ParameterPoint[] } | null>(null)
   const [snapshot, setSnapshot] = useState<TrainingSnapshot | null>(null)
   const [history, setHistory] = useState<TimelineSummary | null>(null)
   const [pending, setPending] = useState(false)
@@ -44,6 +47,8 @@ export function useTraining(onCommitted: (network: Network) => void) {
 
   function init(network: Network, dataset: TrainingDataset, config: TrainingConfig, historyBytes?: number) {
     close()
+    setEpochs([])
+    setParameterSeries(null)
     try {
       const instance = new Worker(new URL('../worker/training.worker.ts', import.meta.url), { type: 'module' })
       worker.current = instance
@@ -66,11 +71,14 @@ export function useTraining(onCommitted: (network: Network) => void) {
           }
           return
         }
+        if (data.type === 'parameter-history') { setParameterSeries({ selection: data.selection, points: data.points }); return }
+        if (data.epochs) setEpochs(data.epochs)
+        if (data.history.branch !== committed.current.branch) setParameterSeries(null)
         const next = data.snapshot
         const history = data.history
-        if (history.mode === 'live' && (next.updates !== committed.current.updates || history.branch !== committed.current.branch)) {
+        if (history.mode === 'live' && (data.requestId === 1 || next.updates !== committed.current.updates || history.branch !== committed.current.branch)) {
           committed.current = { branch: history.branch, updates: next.updates }
-          callback.current(next.network)
+          callback.current(next.network, dataset.normalization)
         }
         setSnapshot(next)
         setHistory(history)
@@ -87,5 +95,5 @@ export function useTraining(onCommitted: (network: Network) => void) {
     }
   }
 
-  return { snapshot, history, pending, active, error, init, send, close }
+  return { snapshot, history, pending, active, error, epochs, parameterSeries, init, send, close, clearAnalysis: () => { setEpochs([]); setParameterSeries(null) } }
 }

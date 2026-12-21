@@ -2,7 +2,7 @@ import { evaluateActivation, evaluateSoftmax } from './activations'
 import type { LayerActivation } from './activations'
 import { NeuronCalculationError } from './errors'
 import type { NeuronErrorCode } from './errors'
-import { edgeId, validateNetwork } from './network'
+import { edgeId, validateNetwork, isNeuronAblated, isConnectionActive } from './network'
 import type { Network } from './network'
 import { preactivateNeuron } from './neuron'
 
@@ -124,8 +124,9 @@ export function forwardNetwork(
       const start = row * previous.length
       const end = start + previous.length
       const weights = parameters.weights.subarray(start, end)
-      const mask = layer.mask.subarray(start, end)
-      const bias = parameters.biases[row]
+      const ablated = isNeuronAblated(network, neuronId)
+      const mask = network.spec.ablatedNeuronIds?.length ? Uint8Array.from(layer.mask.subarray(start, end), (_, i) => Number(isConnectionActive(network, index, start + i))) : layer.mask.subarray(start, end)
+      const bias = ablated ? 0 : parameters.biases[row]
       try {
         const weighted = preactivateNeuron({ inputs: previous, weights, bias, mask }, observing
           ? (column, product, previousSum, sum) => {
@@ -144,18 +145,18 @@ export function forwardNetwork(
         z[row] = weighted.z
         if (observing) record({
           operation: 'bias', unit: 'neuron', layerId: layer.id, neuronId,
-          operands: [weighted.weightedSum, bias], result: weighted.z, formula: 'z = s + b',
+          operands: [weighted.weightedSum, bias], result: weighted.z, formula: ablated ? 'z = 0 (ablazione)' : 'z = s + b', masked: ablated || undefined,
         })
         if (activation !== 'softmax') {
           const result = evaluateActivation(activation, z[row])
           if (!Number.isFinite(result.value) || (result.derivative !== null && !Number.isFinite(result.derivative))) {
             throw new NeuronCalculationError('activation')
           }
-          a[row] = result.value
-          if (derivatives && result.derivative !== null) derivatives[row] = result.derivative
+          a[row] = ablated ? 0 : result.value
+          if (derivatives && result.derivative !== null) derivatives[row] = ablated ? 0 : result.derivative
           if (observing) record({
             operation: 'activation', unit: 'neuron', layerId: layer.id, neuronId,
-            operands: [z[row]], result: a[row], formula: 'a = f(z)', activation,
+            operands: [z[row]], result: a[row], formula: ablated ? 'a = 0 (ablazione)' : 'a = f(z)', activation, masked: ablated || undefined,
           })
         }
       } catch (error) {

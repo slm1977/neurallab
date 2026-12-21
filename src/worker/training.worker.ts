@@ -1,3 +1,5 @@
+import { appendEpoch, epochPoint } from '../analysis/history'
+import type { EpochPoint } from '../analysis/history'
 import { TrainingSession, stepFinished } from '../training/session'
 import type { StepMode, TrainingSnapshot } from '../training/session'
 import { TrainingTimeline } from '../training/timeline'
@@ -15,6 +17,8 @@ let revision = 0
 let timer: ReturnType<typeof setTimeout> | undefined
 let lastSnapshot = 0
 let seeking = false
+let epochs: EpochPoint[] = []
+let epochsDirty = false
 
 function cancelLoop() {
   clearTimeout(timer)
@@ -26,7 +30,8 @@ function publish(ack = false) {
   if (!timeline) return
   // Structured clone copies typed arrays; the live and retained buffers remain in the Worker.
   worker.postMessage({ type: 'snapshot', sessionId, requestId, revision: ++revision, ack,
-    snapshot: timeline.selected.state, history: timeline.summary() })
+    snapshot: timeline.selected.state, history: timeline.summary(), epochs: epochsDirty ? epochs : undefined })
+  epochsDirty = false
   lastSnapshot = performance.now()
 }
 
@@ -49,7 +54,12 @@ function run(speed: 'slow' | 'normal' | 'fast', mode?: StepMode) {
     try {
       let done: boolean
       do {
+        const previousEpoch = live.state.epochs
         timeline.advance(micro)
+        if (live.state.epochs !== previousEpoch) {
+          epochs = appendEpoch(epochs, epochPoint(live.state))
+          epochsDirty = true
+        }
         const state: TrainingSnapshot = live.state
         done = state.status !== 'running' || (mode !== undefined && stepFinished(mode, before, state))
         if (done) break
@@ -59,7 +69,7 @@ function run(speed: 'slow' | 'normal' | 'fast', mode?: StepMode) {
         publish()
         return
       }
-      if (performance.now() - lastSnapshot >= 75) publish()
+      if (micro || performance.now() - lastSnapshot >= 100) publish()
       timer = setTimeout(chunk, interval)
     } catch (error) {
       live.state.status = 'error'
@@ -108,6 +118,8 @@ worker.onmessage = ({ data: command }) => {
     try {
       const session = new TrainingSession(command.network, command.dataset, command.config)
       timeline = new TrainingTimeline(session, command.historyBytes)
+      epochs = [epochPoint(session.state)]
+      epochsDirty = true
       publish(true)
     } catch (error) { failure(error) }
     return
@@ -136,10 +148,16 @@ worker.onmessage = ({ data: command }) => {
       case 'reset':
         cancelLoop()
         timeline.reset()
+        epochs = [epochPoint(timeline.live.state)]
+        epochsDirty = true
         publish(true)
         break
       case 'seek':
         seek(command.target)
+        break
+      case 'parameter-history':
+        if (live.state.status === 'running') throw new Error('Metti in pausa per consultare i parametri.')
+        worker.postMessage({ type: 'parameter-history', sessionId, requestId, revision: ++revision, ack: true, selection: command.selection, points: timeline.parameterHistory(command.selection) })
         break
       case 'return-live':
         timeline.returnLive()
@@ -148,6 +166,8 @@ worker.onmessage = ({ data: command }) => {
       case 'resume-here':
         if (live.state.status === 'running') throw new Error('Metti in pausa prima di riprendere dallo storico.')
         timeline.resumeFromHistory(command.confirmed)
+        epochs = appendEpoch(epochs, epochPoint(timeline.live.state))
+        epochsDirty = true
         publish(true)
         break
     }

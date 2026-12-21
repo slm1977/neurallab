@@ -209,18 +209,19 @@ export function NetworkCanvas({ network, edges, selection, onSelect, values, deb
                 const metricValue = metric?.values.get(edge.id)
                 const visualValue = metric ? metricValue ?? 0 : edge.weight
                 const thickness = 1.5 + 5 * Math.min(Math.abs(visualValue) / 3, 1)
+                const active = edge.enabled && !network.spec.ablatedNeuronIds?.includes(edge.sourceId) && !network.spec.ablatedNeuronIds?.includes(edge.targetId)
                 const highlighted = activeEvent?.edgeId === edge.id
                 // Stagger labels from different source neurons to reduce intersections.
                 const labelPosition = source.count > 1 && target.count > 1
                   ? 0.25 + 0.5 * source.row / (source.count - 1)
                   : 0.5
                 const product = values?.products.get(edge.id)
-                const name = `${highlighted ? 'Operazione corrente, ' : ''}${it.editor.connection} ${edge.sourceId} → ${edge.targetId}, ${it.editor.weight} ${formatSigned(edge.weight, precision)}, ${edge.enabled ? it.editor.active : it.editor.inactive}${product === undefined ? '' : `, ${it.forward.contribution} ${formatNumber(product, precision)}`}${metric ? `, ${metric.label} ${metricValue === undefined ? '—' : formatNumber(metricValue, precision)}` : ''}`
+                const name = `${highlighted ? 'Operazione corrente, ' : ''}${it.editor.connection} ${edge.sourceId} → ${edge.targetId}, ${it.editor.weight} ${formatSigned(edge.weight, precision)}, ${active ? it.editor.active : it.editor.inactive}${product === undefined ? '' : `, ${it.forward.contribution} ${formatNumber(product, precision)}`}${metric ? `, ${metric.label} ${metricValue === undefined ? '—' : formatNumber(metricValue, precision)}` : ''}`
                 const pick = { kind: 'edge', id: edge.id } as const
                 return (
                   <g key={edge.id} role="button" tabIndex={visibleEdges.length <= 100 ? 0 : -1}
                     aria-label={name} aria-pressed={chosen}
-                    className={`network-edge ${weightClass(visualValue)}${edge.enabled ? '' : ' edge-inactive'}${showProducts ? ' product-label' : ''}`}
+                    className={`network-edge ${weightClass(visualValue)}${active ? '' : ' edge-inactive'}${showProducts ? ' product-label' : ''}`}
                     onClick={() => onSelect(pick)} onKeyDown={event => keySelect(event, pick)}
                     data-edge-id={edge.id} data-operation-active={highlighted || undefined}>
                     <title>{name}</title>
@@ -232,7 +233,7 @@ export function NetworkCanvas({ network, edges, selection, onSelect, values, deb
                       : `${source.x},${source.y} ${(source.x + target.x) / 2},${(source.y + target.y) / 2} ${target.x},${target.y}`}
                       strokeWidth={2.5} className="debugger-active-edge" markerMid={`url(#${markerId})`} />}
                     {showLabels && <text x={source.x + (target.x - source.x) * labelPosition} y={source.y + (target.y - source.y) * labelPosition - 5}
-                      textAnchor="middle" className="edge-value">{metric ? metricValue === undefined ? '—' : formatSigned(metricValue, precision) : formatSigned(showProducts && product !== undefined ? product : edge.weight, precision)}{edge.enabled ? '' : ' ×'}</text>}
+                      textAnchor="middle" className="edge-value">{metric ? metricValue === undefined ? '—' : formatSigned(metricValue, precision) : formatSigned(showProducts && product !== undefined ? product : edge.weight, precision)}{active ? '' : ' ×'}</text>}
                   </g>
                 )
               })}
@@ -240,13 +241,14 @@ export function NetworkCanvas({ network, edges, selection, onSelect, values, deb
                 const point = geometry.nodes.get(id)!
                 const chosen = selection.kind === 'neuron' && selection.id === id
                 const highlighted = activeEvent?.neuronId === id
-                const activation = layer.activation ? it.neuron.activations[layer.activation].name : it.editor.input
+                const ablated = network.spec.ablatedNeuronIds?.includes(id)
+                const activation = ablated ? 'Ablato · a=0' : layer.activation ? it.neuron.activations[layer.activation].name : it.editor.input
                 const value = values?.nodes.get(id)
                 const valueLabel = value ? `a = ${formatNumber(value.a, precision)}` : undefined
                 const pick = { kind: 'neuron', id } as const
                 return (
                   <g key={id} role="button" tabIndex={0} aria-label={`${highlighted ? 'Operazione corrente, ' : ''}${it.editor.neuron} ${id}, ${activation}${valueLabel ? `, ${valueLabel}` : ''}`}
-                    data-operation-active={highlighted || undefined} aria-pressed={chosen} className={`network-node${chosen ? ' node-selected' : ''}`}
+                    data-operation-active={highlighted || undefined} aria-pressed={chosen} className={`network-node${chosen ? ' node-selected' : ''}${ablated ? ' node-ablated' : ''}`}
                     onClick={() => onSelect(pick)} onKeyDown={event => keySelect(event, pick)}>
                     <title>{id} — {activation}{valueLabel ? ` — ${valueLabel}` : ''}</title>
                     {highlighted && <circle cx={point.x} cy={point.y} r="29" className="debugger-active-node" />}

@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.0.0 — 21 dicembre 2026
+
+- Versione 1.0.0 del laboratorio, con crediti a Stefano Leone Monni, finalità esclusivamente didattica ed educativa e licenza MIT consultabile dall'interfaccia.
+
+## M10 — 20–21 dicembre 2026
+
+- Guida completa in italiano e indicazioni documentali per NeuralLab Tutor, distribuzione statica e verifica finale.
+- Tema scuro iniziale e tema chiaro facoltativo, controllo tastiera e ridimensionamento, CSP per la build, caricamento differito del laboratorio avanzato.
+- Release locale 0.1.0, collaudo completo su due browser e due percorsi statici, benchmark e report M10. Dimensione del confine di decisione adattata per visualizzare insieme grafico e legenda.
+
+## M9 — 20 dicembre 2026
+
+- Confronto A/B in Worker indipendenti, grafici comuni e budget configurabile.
+- Modifica manuale con registro, ablazione temporanea e di training con parametri conservati, challenge XOR, sorgenti reali nel Code Inspector, E12.
+
+## M8 — 20 dicembre 2026
+
+- Schede E01–E11, configurazioni riproducibili, quaderno esportabile e guida base.
+- Progetto JSON v1 con anteprima, parametri confermati e nuova sessione, IndexedDB opzionale, dataset CSV.
+
+## M7 — 20 dicembre 2026
+
+- Analisi train/validation per epoca, confusione e metriche per classe, distribuzione e storico parametri, confine 2D e curva di regressione in Worker.
+- Interrogazione manuale con target opzionale e trace, metriche CSV e valutazione test su richiesta.
+
+## M6 — 20 dicembre 2026
+
+- Introdotto dataset editabile condiviso con Addestra, con identificatori di riga stabili, etichette, task, partizioni, revisioni e validazione rigorosa di forme e finitezza.
+- Realizzati editor tabellare paginato con aggiunta/rimozione e rinomina colonne, modifica celle, copia/incolla, selezione classe one-hot e assegnazione partizioni; grafico 2D con creazione, trascinamento, cambio classe, eliminazione e undo; griglia pixel 5×7 per cifre sintetiche.
+- Aggiunti preset deterministici AND/OR/XOR/NOT, punti separabili, cerchi, spirali, regressioni, rumore, sbilanciamento e cifre con template/perturbazioni.
+- Implementati import CSV/TSV con quoting, mappatura, anteprima, delimitatore e separatore decimale espliciti, più import/export JSON versionato. Limiti di righe, colonne e 10 MiB rispettati.
+- Aggiunti split riproducibili, stratificazione, normalizzazione z-score fit sul training e riuso su validation/test e inferenza. Il Worker usa il solo train per aggiornare i parametri e misura validation a fine epoca.
+- Congelati dataset e statistiche per sessione e preservata la compatibilità con il debugger e la Time Machine. La vista Propagazione applica la trasformazione associata alla rete.
+- Estesi test numerici, di parsing/import, split, assenza di leakage e interazioni browser. Conservati tema scuro, tooltip e schede responsive. Ottimizzata la UI durante il training con dataset grande e verificata la latenza di pausa.
+
 ## M5 — 20 dicembre 2026
 
 - Aggiunti eventi logici numerati per forward, loss, delta, contributi backward, gradienti, accumulo, proposta SGD, commit e conclusione di epoca/sessione. Micro-step e modalità rapida condividono il motore matematico.

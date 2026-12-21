@@ -30,6 +30,8 @@ export interface NetworkSpec {
   layers: readonly LayerSpec[]
   nextId: number
   initialization: InitializationConfig
+  /** Optional hidden-neuron output mask, independent of stored weights and edge masks. */
+  ablatedNeuronIds?: readonly string[]
 }
 
 export interface LayerParameters {
@@ -123,6 +125,7 @@ export function validateNetwork({ spec, parameters }: Network): void {
     !Number.isSafeInteger(spec.nextId) || spec.nextId < 1) {
     throw new NetworkValidationError('ids')
   }
+  if (spec.ablatedNeuronIds !== undefined && (!Array.isArray(spec.ablatedNeuronIds) || new Set(spec.ablatedNeuronIds).size !== spec.ablatedNeuronIds.length || spec.ablatedNeuronIds.some(id => !spec.layers.slice(1, -1).some(layer => layer.neuronIds.includes(id))))) throw new NetworkValidationError('mask')
   if (parameters.layers.length !== spec.layers.length - 1) {
     throw new NetworkValidationError('shape')
   }
@@ -247,16 +250,41 @@ export function connections(network: Network): Connection[] {
   return result
 }
 
+export function isNeuronAblated(network: Network, id: string): boolean {
+  return network.spec.ablatedNeuronIds?.includes(id) ?? false
+}
+
+/** Effective mask includes the independent neuron ablation mask. */
+export function isConnectionActive(network: Network, layerIndex: number, position: number): boolean {
+  const layer = network.spec.layers[layerIndex]
+  if (!layer.mask[position]) return false
+  if (!network.spec.ablatedNeuronIds?.length) return true
+  const source = network.spec.layers[layerIndex - 1]
+  return !isNeuronAblated(network, source.neuronIds[position % source.neuronIds.length]) && !isNeuronAblated(network, layer.neuronIds[Math.floor(position / source.neuronIds.length)])
+}
+
+export function setNeuronAblated(network: Network, id: string, ablated: boolean): Network {
+  validateNetwork(network)
+  if (!network.spec.layers.slice(1, -1).some(layer => layer.neuronIds.includes(id))) throw new NetworkValidationError('operation')
+  const ids = new Set(network.spec.ablatedNeuronIds ?? [])
+  if (ablated) ids.add(id)
+  else ids.delete(id)
+  const spec = { ...network.spec }
+  if (ids.size) spec.ablatedNeuronIds = [...ids]
+  else delete spec.ablatedNeuronIds
+  return { ...network, spec }
+}
+
 export function parameterCounts(network: Network): { total: number; active: number; connections: number; activeConnections: number } {
   let weights = 0
   let activeConnections = 0
   let biases = 0
-  for (const layer of network.spec.layers.slice(1)) {
+  for (const [index, layer] of network.spec.layers.slice(1).entries()) {
     weights += layer.mask.length
     biases += layer.neuronIds.length
-    for (const value of layer.mask) activeConnections += value
+    for (let position = 0; position < layer.mask.length; position++) if (isConnectionActive(network, index + 1, position)) activeConnections++
   }
-  return { total: weights + biases, active: activeConnections + biases, connections: weights, activeConnections }
+  return { total: weights + biases, active: activeConnections + biases - (network.spec.ablatedNeuronIds?.length ?? 0), connections: weights, activeConnections }
 }
 
 function locateLayer(network: Network, layerId: string): number {
@@ -386,7 +414,13 @@ export function changeStructure(network: Network, edit: StructureEdit, preserve:
       })
     })
   }
-  const result = { spec: { ...network.spec, layers, nextId }, parameters }
+  const spec = { ...network.spec, layers, nextId }
+  if (spec.ablatedNeuronIds) {
+    const retained = spec.ablatedNeuronIds.filter(id => layers.slice(1, -1).some(layer => layer.neuronIds.includes(id)))
+    if (retained.length) spec.ablatedNeuronIds = retained
+    else delete spec.ablatedNeuronIds
+  }
+  const result = { spec, parameters }
   validateNetwork(result)
   return result
 }

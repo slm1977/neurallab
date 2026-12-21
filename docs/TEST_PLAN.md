@@ -119,6 +119,28 @@ Softmax e la stabilità BCE del test T04 saranno verificati rispettivamente in M
 | T22/T23 | Navigazione con tastiera, slider, selezione per campione/batch/epoca, iconografia didattica, modalità tabellare, viewport 320 px e testo 200%, due percorsi statici e due browser. |
 | T24 | Ripetizione del benchmark Worker 2→8→8→1, 1000 campioni, batch 16, cinque pause per browser con registrazione dei checkpoint attiva. |
 
+## Verifiche M6
+
+| Area | Verifica |
+|---|---|
+| Schema/editor | ID stabili dopo aggiunta/rimozione, feature e target, nomi univoci, one-hot atomico, incolla rettangolare con rifiuto dell'intera modifica invalida. |
+| T06 | Tutti i preset deterministici con seed riproducibile, forme valide, 35 pixel binari e dieci target one-hot per le cifre sintetiche. |
+| T15/T16 | JSON dataset versionato, roundtrip righe/etichette/partizioni/metadata, schema errato e ID duplicati respinti. CSV con quoting, escape, delimitatore e separatore decimale, righe vuote, mappatura, rifiuto di forme e valori non validi, limiti 10 MiB e 10.000 righe. |
+| T17 | Quota globale di split, distribuzione stratificata per classe, riproducibilità, nessuna sovrapposizione ID. Fit sul solo train, valori estremi e feature costanti, identica trasformazione per validation/test/inferenza. |
+| T18 | Cambiare gli esempi validation/test non cambia gradienti, RNG, ordine o parametri finali di SGD. Errore di valutazione validation segnalato senza influenzare l'addestramento. |
+| T22/T23 | Editor tabellare, incolla, caricamento e anteprima CSV/JSON, split, normalizzazione in Propagazione, blocco delle modifiche durante sessione, punti 2D con drag e undo, editor pixel. Verifiche a 320 px e testo 200%, Chromium/Firefox, root e sottopercorso. |
+| T24 | Benchmark Worker già disponibile e benchmark aggiuntivo della UI reale con 1.000 campioni train, rete 2→8→8→1, batch 16 e misurazione di pausa/aggiornamento della UI. |
+
+## Verifiche M7–M10
+
+| Area | Verifica |
+|---|---|
+| T18/T19 | Confusione, loss manuale, soglia configurabile, inferenza e checkpoint immutabili, griglia e trace nei browser. |
+| T15/T16 | Roundtrip di tutte le configurazioni didattiche, statistiche e maschere; rifiuto schema, maschere, seed non validi; anteprima e recupero IndexedDB dopo reload. |
+| T20 | Parametri, RNG e contatori indipendenti in sessioni parallele; ablazione con output e gradienti incidenti zero; update conserva i parametri mascherati e riattivazione esatta. |
+| T22/T23 | Tutte le nuove sezioni a 320 px e testo al 200%, nomi accessibili, navigazione con tastiera, tema scuro e chiaro, CSP blocca script inline, root e sottopercorso. |
+| T24 | Benchmark UI di riferimento e carico massimo esplorativo con hardware e browser dichiarati. |
+
 ## Accettazione didattica finale
 
 La verifica di integrazione del MVP seguirà il percorso indicato nel capitolo 15.3: costruzione rete 2→3→1, dataset XOR, osservazione di un update, navigazione nel passato, ripresa, quattro inferenze ed export. Le verifiche del capitolo 13 comprendono browser target, temi, zoom, tastiera, lettore schermo, CSP e benchmark con hardware e browser dichiarati. Ogni milestone consegna guida e report aggiornati.

@@ -8,6 +8,10 @@ describe('App', () => {
 
     expect(markup).toContain('<main')
     expect(markup).toContain('<h1>NeuralLab</h1>')
+    expect(markup).toContain('Software realizzato da Stefano Leone Monni')
+    expect(markup).toContain('esclusivamente per scopi didattici ed educativi')
+    expect(markup).toContain('Licenza MIT')
+    expect(markup).toContain('Copyright (c) 2026 Stefano Leone Monni')
     expect(markup).toContain('Laboratorio interattivo per comprendere le reti neurali.')
     expect(markup).toContain('Microscopio del neurone')
     expect(markup).toContain('Costruisci la rete')

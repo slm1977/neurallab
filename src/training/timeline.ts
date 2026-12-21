@@ -1,3 +1,5 @@
+import { parameterPoint } from '../analysis/history'
+import type { ParameterSelection, ParameterPoint } from '../analysis/history'
 import { TrainingError } from '../core/trainingMath'
 import type { TrainingSession, SessionCheckpoint } from './session'
 
@@ -176,6 +178,15 @@ export class TrainingTimeline {
       }
     }
     return min === undefined || max === undefined ? null : { min, max }
+  }
+
+  parameterHistory(selection: ParameterSelection): ParameterPoint[] {
+    const points = new Map<number, ParameterPoint>()
+    for (const state of [...this.segments.map(segment => segment.checkpoint.state), this.live.state]) {
+      const point = parameterPoint(state, selection)
+      if (point) points.set(point.update, point)
+    }
+    return [...points.values()]
   }
 
   summary(): TimelineSummary {

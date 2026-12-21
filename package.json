@@ -1,8 +1,9 @@
 {
   "name": "neurallab",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
+  "author": "Stefano Leone Monni",
   "license": "MIT",
   "engines": {
     "node": "^22.24.0"

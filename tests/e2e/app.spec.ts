@@ -78,6 +78,14 @@ test('modifica campi e cursori da tastiera, attivazione e ripristino', async ({ 
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Addestra', exact: true })).toBeFocused()
   await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Dataset', exact: true })).toBeFocused()
+  for (const button of await page.getByRole('navigation').getByRole('button').all()) {
+    const name = await button.textContent()
+    if (['Costruisci', 'Microscopio', 'Propagazione', 'Addestra', 'Dataset'].includes(name ?? '')) continue
+    await page.keyboard.press('Tab')
+    await expect(button).toBeFocused()
+  }
+  await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: 'Informazioni su Microscopio del neurone' })).toBeFocused()
   await page.keyboard.press('Escape')
   await page.keyboard.press('Tab')

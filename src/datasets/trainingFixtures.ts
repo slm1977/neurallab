@@ -1,18 +1,5 @@
-export interface TrainingSample {
-  id: string
-  x: Float64Array
-  y: Float64Array
-}
-
-export interface TrainingDataset {
-  id: string
-  version: 1
-  name: string
-  task: 'binary' | 'regression' | 'multiclass'
-  featureNames: readonly string[]
-  targetNames: readonly string[]
-  train: readonly TrainingSample[]
-}
+import type { TrainingDataset } from './types'
+export type { TrainingDataset, TrainingSample } from './types'
 
 function fixture(id: string, name: string, task: TrainingDataset['task'], x: number[][], y: number[][]): TrainingDataset {
   return { id, version: 1, name, task,

@@ -91,7 +91,7 @@ export function ForwardInspector({ network, result, edges, selection, precision 
           <dl className="formula-list">
             <div><dt>{it.neuron.weightedSum}</dt><dd>s = {format(bias.operands[0])}</dd></div>
             <div><dt>{it.neuron.preactivation}</dt><dd>z = {format(bias.operands[0])} + ({format(bias.operands[1])}) = <strong>{format(cache.z[row])}</strong></dd></div>
-            <div><dt>{it.neuron.output}</dt><dd>{activation === 'softmax' ? 'aᵢ = softmax(z)ᵢ' : `a = ${it.neuron.activations[activation].name.toLowerCase()}(${format(cache.z[row])})`} = <strong>{format(cache.a[row])}</strong></dd></div>
+            <div><dt>{it.neuron.output}</dt><dd>{network.spec.ablatedNeuronIds?.includes(selection.id) ? 'a = 0 (ablazione)' : activation === 'softmax' ? 'aᵢ = softmax(z)ᵢ' : `a = ${it.neuron.activations[activation].name.toLowerCase()}(${format(cache.z[row])})`} = <strong>{format(cache.a[row])}</strong></dd></div>
           </dl>
           {activation === 'softmax' && cache.softmax && exponential ? (
             <div className="forward-normalization">

@@ -2,7 +2,7 @@ import type { ForwardResult } from './forward'
 import type { LayerActivation } from './activations'
 import { forwardNetwork } from './forward'
 import type { LayerParameters, Network, Parameters } from './network'
-import { validateNetwork } from './network'
+import { validateNetwork, isNeuronAblated, isConnectionActive } from './network'
 
 export type LossKind = 'mse' | 'bce' | 'ce'
 
@@ -115,24 +115,23 @@ export function backpropagate(network: Network, forward: ForwardResult, loss: Lo
   const deltas: Float64Array[] = layers.map(layer => new Float64Array(layer.neuronIds.length))
   deltas[deltas.length - 1] = loss.delta.slice()
   for (let l = layers.length - 2; l >= 0; l--) {
-    const next = layers[l + 1]
     const weights = network.parameters.layers[l + 1].weights
     const width = deltas[l].length
     for (let i = 0; i < width; i++) {
       let sum = 0
       for (let j = 0; j < deltas[l + 1].length; j++) {
         const p = j * width + i
-        const masked = next.mask[p] === 0
+        const masked = !isConnectionActive(network, l + 2, p)
         const contribution = masked ? 0 : finite(weights[p] * deltas[l + 1][j], `delta ${layers[l].neuronIds[i]}`)
         if (observe) observe({ operation: 'backward-product', layerIndex: l + 1, weightIndex: p,
-          operands: [weights[p], deltas[l + 1][j], next.mask[p]], result: contribution,
+          operands: [weights[p], deltas[l + 1][j], Number(!masked)], result: contribution,
           formula: masked ? 'p = 0 (m = 0)' : 'p = w · δ successivo', masked })
         const previous = sum
         if (!masked) sum = finite(sum + contribution, `delta ${layers[l].neuronIds[i]}`)
         if (observe) observe({ operation: 'backward-sum', layerIndex: l + 1, weightIndex: p,
           operands: [previous, contribution], result: sum, formula: 's = s + p', masked })
       }
-      deltas[l][i] = finite(sum * forward.layers[l].derivatives![i], `delta ${layers[l].neuronIds[i]}`)
+      deltas[l][i] = isNeuronAblated(network, layers[l].neuronIds[i]) ? 0 : finite(sum * forward.layers[l].derivatives![i], `delta ${layers[l].neuronIds[i]}`)
       if (observe) observe({ operation: 'hidden-delta', layerIndex: l, neuronIndex: i,
         operands: [sum, forward.layers[l].derivatives![i]], result: deltas[l][i], formula: 'δ = s · f′(z)' })
     }
@@ -145,10 +144,11 @@ export function backpropagate(network: Network, forward: ForwardResult, loss: Lo
     for (let j = 0; j < deltas[l].length; j++) {
       for (let i = 0; i < previous.length; i++) {
         const p = j * previous.length + i
-        if (layer.mask[p]) weights[p] = finite(deltas[l][j] * previous[i], `gradiente ${layer.neuronIds[j]}, ingresso ${i + 1}`)
+        const active = isConnectionActive(network, l + 1, p)
+        if (active) weights[p] = finite(deltas[l][j] * previous[i], `gradiente ${layer.neuronIds[j]}, ingresso ${i + 1}`)
         if (observe) observe({ operation: 'weight-gradient', layerIndex: l, weightIndex: p,
-          operands: [deltas[l][j], previous[i], layer.mask[p]], result: weights[p],
-          formula: layer.mask[p] ? '∂L/∂w = δ · a precedente' : '∂L/∂w = 0 (m = 0)', masked: layer.mask[p] === 0 })
+          operands: [deltas[l][j], previous[i], Number(active)], result: weights[p],
+          formula: active ? '∂L/∂w = δ · a precedente' : '∂L/∂w = 0 (m = 0)', masked: !active })
       }
       if (observe) observe({ operation: 'bias-gradient', layerIndex: l, neuronIndex: j,
         operands: [deltas[l][j]], result: deltas[l][j], formula: '∂L/∂b = δ' })
@@ -191,7 +191,7 @@ export function proposeUpdate(network: Network, gradients: Parameters, learningR
   const parameters = { layers: network.parameters.layers.map((layer, l) => ({
     layerId: layer.layerId,
     weights: layer.weights.map((value, i) => {
-      const active = network.spec.layers[l + 1].mask[i] === 1
+      const active = isConnectionActive(network, l + 1, i)
       const gradient = gradients.layers[l].weights[i]
       const result = active ? finite(value - learningRate * gradient, `aggiornamento ${layer.layerId}, peso ${i + 1}`) : value
       if (observe) observe({ operation: 'propose-weight', layerIndex: l, weightIndex: i,
@@ -200,9 +200,10 @@ export function proposeUpdate(network: Network, gradients: Parameters, learningR
     }),
     biases: layer.biases.map((value, i) => {
       const gradient = gradients.layers[l].biases[i]
-      const result = finite(value - learningRate * gradient, `aggiornamento ${layer.layerId}, bias ${i + 1}`)
+      const active = !isNeuronAblated(network, network.spec.layers[l + 1].neuronIds[i])
+      const result = active ? finite(value - learningRate * gradient, `aggiornamento ${layer.layerId}, bias ${i + 1}`) : value
       if (observe) observe({ operation: 'propose-bias', layerIndex: l, neuronIndex: i,
-        operands: [value, learningRate, gradient], result, formula: 'b nuovo = b − η · ḡ' })
+        operands: [value, learningRate, gradient], result, formula: active ? 'b nuovo = b − η · ḡ' : 'b nuovo = b (ablazione)', masked: !active })
       return result
     }),
   })) }
