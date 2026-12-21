@@ -4,6 +4,7 @@ import { addRow, removeRow, rowClass, targetForClass, updateRow } from '../../da
 import type { DatasetRow, LabDataset } from '../../datasets/types'
 import { DatasetHeading, splitNames } from './DatasetControls'
 import { InfoTip } from '../InfoTip'
+import { GlossaryText } from '../GlossaryText'
 import { formatNumber } from '../neuron/formatNumber'
 
 const palette = ['#80d5bf', '#ffaa92', '#a8bbff', '#f0d17a', '#d2a6f1', '#79c9ec', '#f4a8d1', '#a3d986']
@@ -91,7 +92,7 @@ export function DatasetPlot({ dataset, locked, edit, undo, canUndo, selected, on
   }
   return <section className="panel dataset-plot-panel">
     <DatasetHeading title="Editor punti 2D" help="Ogni punto rappresenta un campione. Clicca sullo sfondo per aggiungerlo, selezionalo e trascinalo per cambiare le sue coordinate. Per la classificazione scegli la classe; per la regressione il grafico mostra ingresso e target." />
-    {!compatible ? <p className="secondary">Il grafico richiede due feature per classificazione (una sola uscita binaria o multiclasse one-hot), oppure una feature e un target per regressione. Usa la tabella per altre dimensioni.</p> : <>
+    {!compatible ? <p className="secondary"><GlossaryText>Il grafico richiede due feature per classificazione (una sola uscita binaria o multiclasse one-hot), oppure una feature e un target per regressione. Usa la tabella per altre dimensioni.</GlossaryText></p> : <>
       <div className="dataset-actions">
         {!regression && <div className="dataset-plot-class"><div className="label-with-info"><label htmlFor="plot-new-class">Classe nuovo punto</label><InfoTip label="Classe nuovo punto" description="Scegli il target dei punti che creerai cliccando sul grafico." /></div><select id="plot-new-class" value={selectedClass} disabled={locked} onChange={event => setNewClass(Number(event.target.value))}>{Array.from({ length: classes }, (_, i) => <option value={i} key={i}>{classLabel(dataset, i)}</option>)}</select></div>}
         <div className="label-with-info"><button className="network-button" type="button" disabled={locked || !canUndo} onClick={undo}>Annulla modifica</button><InfoTip label="Annulla modifica" description="Annulla l’ultima modifica del grafico o dell’editor pixel, comprese aggiunte, spostamenti, classi e cancellazioni." /></div>
@@ -124,7 +125,7 @@ export function DatasetPlot({ dataset, locked, edit, undo, canUndo, selected, on
         </svg>
       </div>
       <div className="dataset-class-legend">{!regression && Array.from({ length: classes }, (_, i) => <span key={i}><i style={{ backgroundColor: palette[i % palette.length] }} /> {i} · {classLabel(dataset, i)}</span>)}</div>
-      <p className="secondary small">Cerchio: training · rombo: validation · quadrato: test. {dataset.rows.length > 250 && !regression ? 'Etichette delle classi disponibili selezionando i punti o nella tabella.' : ''}</p>
+      <p className="secondary small"><GlossaryText>Cerchio: training · rombo: validation · quadrato: test. {dataset.rows.length > 250 && !regression ? 'Etichette delle classi disponibili selezionando i punti o nella tabella.' : ''}</GlossaryText></p>
       {selectedRow && <div className="dataset-selected-detail"><div className="heading-with-info"><h4>Campione selezionato</h4><InfoTip label="Campione selezionato" description="Mostra le coordinate e la partizione del punto selezionato. Cambia la classe o elimina il campione. La tabella offre anche l’alternativa numerica da tastiera." /></div>
         <p data-testid="plot-selected">{selectedRow.id} · ({fmt(selectedRow.x[0])}, {fmt(regression ? selectedRow.y[0] : selectedRow.x[1])}) · {splitNames[selectedRow.split]}</p>
         <div className="dataset-actions">{!regression && <div className="label-with-info"><label htmlFor="plot-selected-class">Classe</label><select id="plot-selected-class" disabled={locked} value={rowClass(dataset, selectedRow)} onChange={event => edit(() => updateRow(dataset, selectedRow.id, { y: targetForClass(dataset, Number(event.target.value)) }))}>{Array.from({ length: classes }, (_, i) => <option key={i} value={i}>{classLabel(dataset, i)}</option>)}</select><InfoTip label="Classe selezionata" description="Cambia il target del punto selezionato senza modificare le coordinate." /></div>}

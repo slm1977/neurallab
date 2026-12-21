@@ -1,3 +1,4 @@
+import { GlossaryText } from '../GlossaryText'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { createDataset, MAX_DATA_ROWS, parseNumber } from '../../datasets/dataset'
@@ -9,10 +10,10 @@ export const taskNames: Record<DatasetTask, string> = { binary: 'Classificazione
 export const splitNames = { train: 'Training', validation: 'Validation', test: 'Test' } as const
 
 export function DatasetHeading({ title, help }: { title: string; help: string }) {
-  return <div className="heading-with-info"><h3>{title}</h3><InfoTip label={title} description={help} /></div>
+  return <div className="heading-with-info"><h3><GlossaryText>{title}</GlossaryText></h3><InfoTip label={title} description={help} /></div>
 }
 export function DatasetField({ id, label, help, children }: { id: string; label: string; help: string; children: React.ReactNode }) {
-  return <div className="select-control"><div className="label-with-info"><label htmlFor={id}>{label}</label><InfoTip label={label} description={help} /></div>{children}</div>
+  return <div className="select-control"><div className="label-with-info"><label htmlFor={id}><GlossaryText embedded>{label}</GlossaryText></label><InfoTip label={label} description={help} /></div>{children}</div>
 }
 export function datasetNumber(text: string): number { return parseNumber(text, text.includes(',') ? ',' : '.') }
 

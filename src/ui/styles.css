@@ -213,6 +213,36 @@ button {
   display: none;
 }
 
+.glossary-tip {
+  display: inline;
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: inherit;
+  vertical-align: baseline;
+}
+
+.glossary-term {
+  color: var(--accent);
+  text-decoration: underline dotted;
+  text-underline-offset: .16em;
+  cursor: help;
+}
+
+.glossary-term:hover,
+.glossary-term:focus-visible {
+  text-decoration-style: solid;
+}
+
+select.glossary-select[title] {
+  text-decoration: underline dotted;
+  text-underline-offset: .16em;
+}
+
+.glossary-svg-term {
+  text-decoration: underline dotted;
+  cursor: help;
+}
+
 .microscope-header p {
   margin: 0;
 }

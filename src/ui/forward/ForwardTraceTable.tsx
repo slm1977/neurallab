@@ -1,3 +1,4 @@
+import { GlossaryText } from '../GlossaryText'
 import { useId, useMemo, useState } from 'react'
 import type { ForwardTraceEvent } from '../../core/forward'
 import type { Network } from '../../core/network'
@@ -62,11 +63,11 @@ export function ForwardTraceTable({ network, events, precision, onInspect }: For
             {visible.slice(start, end).map(event => (
               <tr key={event.id}>
                 <th scope="row">{event.logicalIndex + 1}</th>
-                <td>{it.forward.operationNames[event.operation]}</td>
+                <td><GlossaryText>{it.forward.operationNames[event.operation]}</GlossaryText></td>
                 <td>{event.layerId}{event.neuronId ? ` · ${event.neuronId}` : ''}{event.edgeId ? ` · ${event.edgeId.replace(':', '→')}` : ''}</td>
                 <td>
-                  <span className="secondary small trace-symbolic">{event.formula}</span>
-                  <span>{substitutedFormula(event, precision)}</span>
+                  <span className="secondary small trace-symbolic"><GlossaryText>{event.formula}</GlossaryText></span>
+                  <span><GlossaryText>{substitutedFormula(event, precision)}</GlossaryText></span>
                 </td>
                 <td>{formatNumber(event.result, precision)}</td>
                 <td><button className="network-button small-button" type="button"

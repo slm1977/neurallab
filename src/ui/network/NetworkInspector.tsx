@@ -1,3 +1,4 @@
+import { GlossaryText } from '../GlossaryText'
 import type { Connection, Network, StructureEdit } from '../../core/network'
 import { it } from '../../i18n/it'
 import { layerLabel } from '../../state/networkEditor'
@@ -48,7 +49,7 @@ export function NetworkInspector({ network, locked = false, edges, selection, on
           <h4>{it.editor.neuron} {selection.id}</h4>
           <dl className="inspector-values">
             <div><dt>{it.editor.tableLayer}</dt><dd>{layerLabel(layers, layerIndex)}</dd></div>
-            <div><dt>{it.editor.activation}</dt><dd>{layer.activation ? it.neuron.activations[layer.activation].name : '—'}</dd></div>
+            <div><dt>{it.editor.activation}</dt><dd><GlossaryText>{layer.activation ? it.neuron.activations[layer.activation].name : '—'}</GlossaryText></dd></div>
             {layerIndex > 0 && <div><dt>{it.editor.incoming}</dt><dd>{layers[layerIndex - 1].neuronIds.length}</dd></div>}
           </dl>
           {layerIndex === 0 ? <p className="secondary small">{it.editor.inputDescription}</p> : (

@@ -1,3 +1,4 @@
+import { GlossaryText } from '../GlossaryText'
 import { formatNumber } from '../neuron/formatNumber'
 export const fmt = (value: number | null | undefined) => value == null ? '—' : formatNumber(value, 5)
 export interface Point { x: number; y: number }
@@ -23,7 +24,7 @@ export function LineChart({ label, series }: { label: string; series: Series[] }
     <path d="M64 32V182H454" fill="none" stroke="var(--muted)" />
     <g fill="var(--muted)" fontSize="12"><text x="60" y="32" textAnchor="end">{fmt(maxY)}</text><text x="60" y="182" textAnchor="end">{fmt(minY)}</text><text x="64" y="202">{fmt(minX)}</text><text x="454" y="202" textAnchor="end">{fmt(maxX)}</text></g>
     {series.filter(item => item.points.length).map((item) => { const index = series.indexOf(item); return item.dots || item.points.length === 1 ? <g key={item.name} fill={colors[index % colors.length]}>{item.points.map((p, i) => <circle key={i} cx={x(p.x)} cy={y(p.y)} r="3" />)}</g> : <polyline key={item.name} points={item.points.map(p => `${x(p.x)},${y(p.y)}`).join(' ')} fill="none" stroke={colors[index % colors.length]} strokeWidth="2" strokeDasharray={index % 2 ? '6 4' : undefined} /> })}
-  </svg><figcaption>{series.map((item, i) => <span key={item.name} style={{ color: colors[i % colors.length] }}>{i % 2 ? '┄' : '━'} {item.name} </span>)}</figcaption><details className="small"><summary>Ultimi valori delle serie</summary><ul>{series.map(item => <li key={item.name}>{item.name}: {item.points.length ? item.points.slice(-5).map(point => `(${fmt(point.x)}, ${fmt(point.y)})`).join(' · ') : '—'}</li>)}</ul></details></figure>
+  </svg><figcaption>{series.map((item, i) => <span key={item.name} style={{ color: colors[i % colors.length] }}>{i % 2 ? '┄' : '━'} <GlossaryText>{item.name}</GlossaryText> </span>)}</figcaption><details className="small"><summary>Ultimi valori delle serie</summary><ul>{series.map(item => <li key={item.name}><GlossaryText>{item.name}</GlossaryText>: {item.points.length ? item.points.slice(-5).map(point => `(${fmt(point.x)}, ${fmt(point.y)})`).join(' · ') : '—'}</li>)}</ul></details></figure>
 }
 export function downloadText(name: string, value: string, type = 'text/plain') {
   const url = URL.createObjectURL(new Blob([value], { type }))

@@ -5,6 +5,7 @@ import { fitNormalization } from '../../datasets/normalization'
 import type { LabDataset } from '../../datasets/types'
 import { DatasetHeading, DatasetField, datasetNumber } from './DatasetControls'
 import { InfoTip } from '../InfoTip'
+import { GlossaryText } from '../GlossaryText'
 import { formatNumber } from '../neuron/formatNumber'
 
 export function DatasetSplit({ dataset, locked, change }: { dataset: LabDataset; locked: boolean; change: (next: LabDataset) => void }) {
@@ -38,7 +39,7 @@ export function DatasetSplit({ dataset, locked, change }: { dataset: LabDataset;
       <div className="dataset-split-bar" role="img" aria-label={`Training ${counts.train}, validation ${counts.validation}, test ${counts.test}`}>
         {(['train','validation','test'] as const).map(split => counts[split] > 0 && <span key={split} className={`dataset-split-segment ${split}`} style={{ flex: counts[split] }} />)}
       </div>
-      <div className="dataset-split-legend"><span><i className="split-key train"/> Training <strong>{counts.train}</strong></span><span><i className="split-key validation"/> Validation <strong>{counts.validation}</strong></span><span><i className="split-key test"/> Test <strong>{counts.test}</strong></span></div>
+      <div className="dataset-split-legend"><span><i className="split-key train"/> Training <strong>{counts.train}</strong></span><span><GlossaryText><i className="split-key validation"/> Validation <strong>{counts.validation}</strong></GlossaryText></span><span><GlossaryText><i className="split-key test"/> Test <strong>{counts.test}</strong></GlossaryText></span></div>
       {logical ? <p className="timeline-notice">Per le tabelle logiche minuscole tutte le righe partecipano al training. Le metriche misurano l’apprendimento di questi esempi.</p> : <form onSubmit={apply} noValidate>
         <div className="dataset-form-grid">
           <DatasetField id="split-validation" label="Validation (%)" help="Percentuale di campioni esclusi dagli aggiornamenti e usati per misurare l’errore a fine epoca."><input id="split-validation" type="number" step="any" min="0" max="99" value={validation} disabled={locked} onChange={event => setValidation(event.target.value)} /></DatasetField>
@@ -56,7 +57,7 @@ export function DatasetSplit({ dataset, locked, change }: { dataset: LabDataset;
         try { change(editDataset(dataset, { normalize: event.target.checked })); setError('') } catch (reason) { setError(reason instanceof Error ? reason.message : String(reason)) }
       }} /> Standardizza ingressi (z-score)</label><InfoTip label="Standardizza ingressi" description="Con questa opzione il Worker riceve gli ingressi normalizzati, mentre i dati originali restano consultabili nella tabella. Una feature costante usa divisore 1." /></div>
       {statistics.error && <p className="error-message small" role="alert">{statistics.error}</p>}
-      {statistics.values && <div className="dataset-table-scroll" role="region" aria-label="Statistiche di normalizzazione" tabIndex={0}><table className="network-table"><thead><tr><th>Feature</th><th>Media train</th><th>Deviazione standard train</th><th>Divisore</th></tr></thead>
+      {statistics.values && <div className="dataset-table-scroll" role="region" aria-label="Statistiche di normalizzazione" tabIndex={0}><table className="network-table"><thead><tr><th><GlossaryText>Feature</GlossaryText></th><th>Media train</th><th>Deviazione standard train</th><th>Divisore</th></tr></thead>
         <tbody>{statistics.values.features.map((feature, i) => <tr key={i}><th scope="row">{dataset.featureNames[i]}</th><td>{formatNumber(feature.mean,6)}</td><td>{formatNumber(feature.std,6)}</td><td>{feature.scaledStd === 0 ? '1 (costante)' : formatNumber(feature.std,6)}</td></tr>)}</tbody></table></div>}
       <p className="secondary small">La trasformazione viene congelata quando prepari la sessione. In Propagazione inserisci i valori nelle unità originali.</p>
     </section>

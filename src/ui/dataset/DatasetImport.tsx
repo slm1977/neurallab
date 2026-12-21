@@ -6,6 +6,8 @@ import type { ColumnRole, CsvPreview, Delimiter } from '../../datasets/importExp
 import type { DatasetTask, LabDataset } from '../../datasets/types'
 import { DatasetField, DatasetHeading, taskNames } from './DatasetControls'
 import { InfoTip } from '../InfoTip'
+import { GlossaryText } from '../GlossaryText'
+import { glossaryDescription } from '../glossary'
 import { formatNumber } from '../neuron/formatNumber'
 
 type Preview = { kind: 'csv'; value: CsvPreview; roles: ColumnRole[] } | { kind: 'json'; value: LabDataset }
@@ -77,12 +79,12 @@ export function DatasetImport({ locked, replace }: { locked: boolean; replace: (
     {error && <p className="error-message small" role="alert">{error}</p>}
     {preview && <div className="dataset-import-preview">
       <div className="heading-with-info"><h4>Anteprima e mappatura</h4><InfoTip label="Anteprima e mappatura" description={preview.kind === 'csv' ? 'Scegli per ogni colonna se rappresenta un ingresso, un target oppure un dato da ignorare. L’importazione verifica tutti i valori delle colonne selezionate.' : 'Il documento JSON contiene già colonne, valori, etichette e partizioni. Controlla il riepilogo prima di importare.'} /></div>
-      <p className="secondary small">{preview.value.rows.length} righe · {preview.kind === 'csv' ? `${preview.value.headers.length} colonne` : `${preview.value.featureNames.length} feature, ${preview.value.targetNames.length} target`}</p>
+      <p className="secondary small"><GlossaryText>{preview.value.rows.length} righe · {preview.kind === 'csv' ? `${preview.value.headers.length} colonne` : `${preview.value.featureNames.length} feature, ${preview.value.targetNames.length} target`}</GlossaryText></p>
       <div className="dataset-table-scroll" role="region" tabIndex={0} aria-label="Anteprima importazione"><table className="network-table"><thead><tr>{(preview.kind === 'csv' ? preview.value.headers : [...preview.value.featureNames,...preview.value.targetNames]).map((name, i) => <th key={i} scope="col">{name}
-        {preview.kind === 'csv' && <select aria-label={`Ruolo colonna ${name}`} disabled={locked} value={preview.roles[i]} onChange={event => {
+        {preview.kind === 'csv' && <select className="glossary-select" title={glossaryDescription(preview.roles[i])} aria-label={`Ruolo colonna ${name}`} disabled={locked} value={preview.roles[i]} onChange={event => {
           const role = event.target.value as ColumnRole
           setPreview({ ...preview, roles: preview.roles.map((previous, j) => i === j ? role : previous) }); setError('')
-        }}><option value="feature">Feature</option><option value="target">Target</option><option value="ignore">Ignora</option></select>}</th>)}{preview.kind === 'json' && <th>Partizione</th>}</tr></thead>
+        }}><option value="feature" title={glossaryDescription('Feature')}>Feature</option><option value="target" title={glossaryDescription('Target')}>Target</option><option value="ignore">Ignora</option></select>}</th>)}{preview.kind === 'json' && <th>Partizione</th>}</tr></thead>
         <tbody>{preview.kind === 'csv' ? preview.value.rows.slice(0,5).map((row, i) => <tr key={i}>{row.map((value, j) => <td key={j}>{value}</td>)}</tr>) : preview.value.rows.slice(0,5).map(row => <tr key={row.id}>{[...row.x,...row.y].map((value, j) => <td key={j}>{formatNumber(value,6)}</td>)}<td>{row.split}</td></tr>)}</tbody>
       </table></div>
       <p className="secondary small">Prime {Math.min(5, preview.value.rows.length)} righe visualizzate.</p>

@@ -4,6 +4,8 @@ import type { TimelineSummary, SeekUnit, HistoryRange } from '../../training/tim
 import { HISTORY_MIB } from '../../training/timeline'
 import type { CommandPayload } from '../../worker/protocol'
 import { InfoTip } from '../InfoTip'
+import { GlossaryText } from '../GlossaryText'
+import { glossaryDescription } from '../glossary'
 import { formatNumber } from '../neuron/formatNumber'
 
 const units: { value: SeekUnit; label: string }[] = [
@@ -41,7 +43,7 @@ export function TimeMachinePanel({ history, busy, send }: { history: TimelineSum
         <InfoTip label="Time Machine" description="Rivedi come la rete ha imparato, operazione dopo operazione. La consultazione conserva il presente. Puoi poi tornare al presente oppure riprendere l’addestramento dal punto osservato." /></div>
       <div className="timeline-status"><strong className={historical ? 'timeline-badge history' : 'timeline-badge'} data-testid="timeline-mode">{historical ? 'STORICO' : 'LIVE'}</strong>
         <span className="secondary small">Diramazione {history.branch}{history.branchStart > 0 && ` dal passo ${history.branchStart}`} · Punto <strong data-testid="timeline-cursor">{history.cursor}</strong> / <strong data-testid="timeline-last">{history.last}</strong></span></div>
-      {historical && <p className="timeline-notice">Stai osservando pesi, gradienti e metriche del passato. Costruisci e Propagazione conservano la rete del presente.</p>}
+      {historical && <p className="timeline-notice"><GlossaryText>Stai osservando pesi, gradienti e metriche del passato. Costruisci e Propagazione conservano la rete del presente.</GlossaryText></p>}
       <div className="label-with-info"><label htmlFor="timeline-slider">Posizione temporale</label><InfoTip label="Posizione temporale" description="Sposta il cursore e rilascialo per ricostruire il calcolo fino all’operazione scelta. Puoi usare anche le frecce della tastiera." /></div>
       <input id="timeline-slider" type="range" min={history.first} max={Math.max(history.first + 1, history.last)} step={1} value={value}
         disabled={!canSeek} aria-valuetext={`Operazione ${value}, intervallo ${history.first}–${history.last}`}
@@ -62,7 +64,7 @@ export function TimeMachinePanel({ history, busy, send }: { history: TimelineSum
       </div>
       <form className="timeline-jump" onSubmit={jump} noValidate>
         <div className="select-control"><div className="label-with-info"><label htmlFor="timeline-unit">Vai a</label><InfoTip label="Vai a" description="Scegli un’operazione, un campione completato, un aggiornamento o un’epoca. I numeri si riferiscono all’intera sessione." /></div>
-          <select id="timeline-unit" value={unit} disabled={busy} onChange={event => { setUnit(event.target.value as SeekUnit); setDraft(''); setError('') }}>{units.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}</select></div>
+          <select id="timeline-unit" className="glossary-select" title={glossaryDescription(units.find(item => item.value === unit)?.label ?? '')} value={unit} disabled={busy} onChange={event => { setUnit(event.target.value as SeekUnit); setDraft(''); setError('') }}>{units.map(item => <option key={item.value} value={item.value} title={glossaryDescription(item.label)}>{item.label}</option>)}</select></div>
         <div className="select-control"><label htmlFor="timeline-index">Numero {range && `(${range.min}–${range.max})`}</label><input id="timeline-index" type="number" step={1} min={range?.min} max={range?.max} disabled={busy || !range} value={draft} onChange={event => { setDraft(event.target.value); setError('') }} /></div>
         <button type="submit" className="network-button" disabled={busy || !range}>Vai al punto</button>
       </form>

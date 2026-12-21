@@ -96,7 +96,8 @@ In Interroga inserisci gli ingressi numerici oppure carica una riga di dataset, 
 - Esperimenti E01–E12: schede con ipotesi, configurazione riproducibile, passi, domande e criteri di successo. Esporta la relazione Markdown.
 - Progetto: esporta e recupera rete, dati, parametri, split e configurazione in JSON v1, con anteprima e conferma. La nuova sessione parte dai parametri confermati. Autosave locale opzionale in IndexedDB. Esporta dataset CSV; le metriche CSV sono in Analizza.
 - Avanzato: confronto di due sessioni A/B con budget comune, modifica manuale dei parametri e registro, ablazione di neuroni nascosti temporanea o applicata al training, challenge quantitativo XOR e inspector del codice reale.
-- Guida: percorso integrato in italiano, formule, glossario e riferimenti. Vedi anche la [guida didattica](docs/GUIDA.md).
+- Guida: orientamento nell'applicazione, collegamenti agli ambienti, formule, glossario e riferimenti. Vedi anche la [guida didattica](docs/GUIDA.md).
+- Tutorial guidato: costruzione di una rete 2→1, caricamento della tabella AND, addestramento e verifica delle quattro previsioni con ingressi manuali.
 
 ## Microscopio del neurone
 

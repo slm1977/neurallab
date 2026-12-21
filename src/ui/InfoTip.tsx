@@ -1,24 +1,30 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { it } from '../i18n/it'
 
 interface InfoTipProps {
   label: string
   description: string
+  inlineText?: string
+  embedded?: boolean
 }
 
-export function InfoTip({ label, description }: InfoTipProps) {
+export function InfoTip({ label, description, inlineText, embedded = false }: InfoTipProps) {
   const id = useId()
   const containerRef = useRef<HTMLSpanElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
+  const termRef = useRef<HTMLSpanElement>(null)
   const tipRef = useRef<HTMLSpanElement>(null)
   const hovering = useRef(false)
   const focused = useRef(false)
   const pinned = useRef(false)
   const closeTimer = useRef<number | undefined>(undefined)
   const [open, setOpen] = useState(false)
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null)
 
   function show() {
     window.clearTimeout(closeTimer.current)
+    if (inlineText !== undefined) setPortalTarget(termRef.current?.closest('dialog') ?? document.body)
     setOpen(true)
   }
 
@@ -37,13 +43,33 @@ export function InfoTip({ label, description }: InfoTipProps) {
     setOpen(false)
   }
 
+  function focus() {
+    focused.current = true
+    show()
+  }
+
+  function blur() {
+    focused.current = false
+    pinned.current = false
+    scheduleClose()
+  }
+
+  function toggle() {
+    if (pinned.current) {
+      dismiss()
+    } else {
+      pinned.current = true
+      show()
+    }
+  }
+
   useEffect(() => () => window.clearTimeout(closeTimer.current), [])
 
   useEffect(() => {
     if (!open) return
 
     function dismissOutside(event: PointerEvent) {
-      if (event.target instanceof Node && !containerRef.current?.contains(event.target)) {
+      if (event.target instanceof Node && !containerRef.current?.contains(event.target) && !tipRef.current?.contains(event.target)) {
         pinned.current = false
         setOpen(false)
       }
@@ -69,7 +95,7 @@ export function InfoTip({ label, description }: InfoTipProps) {
     if (!open) return
 
     function placeTooltip() {
-      const button = buttonRef.current
+      const button = termRef.current ?? buttonRef.current
       const tip = tipRef.current
       if (!button || !tip) return
 
@@ -96,11 +122,13 @@ export function InfoTip({ label, description }: InfoTipProps) {
       window.removeEventListener('resize', placeTooltip)
       window.removeEventListener('scroll', placeTooltip, true)
     }
-  }, [open])
+  }, [open, description, inlineText])
+
+  const tooltip = <span ref={tipRef} id={id} role="tooltip" className="info-bubble" hidden={!open}>{description}</span>
 
   return (
     <span
-      className="info-tip"
+      className={inlineText === undefined ? 'info-tip' : 'info-tip glossary-tip'}
       ref={containerRef}
       onPointerEnter={event => {
         if (event.pointerType === 'mouse') {
@@ -115,35 +143,35 @@ export function InfoTip({ label, description }: InfoTipProps) {
         }
       }}
     >
-      <button
+      {inlineText === undefined ? <button
         ref={buttonRef}
         type="button"
         className="info-trigger"
         aria-label={`${it.neuron.helpLabel} ${label}`}
         aria-describedby={id}
-        onFocus={() => {
-          focused.current = true
-          show()
-        }}
-        onBlur={() => {
-          focused.current = false
-          pinned.current = false
-          scheduleClose()
-        }}
-        onClick={() => {
-          if (pinned.current) {
-            dismiss()
-          } else {
-            pinned.current = true
-            show()
-          }
-        }}
+        onFocus={focus}
+        onBlur={blur}
+        onClick={toggle}
       >
         i
-      </button>
-      <span ref={tipRef} id={id} role="tooltip" className="info-bubble" hidden={!open}>
-        {description}
-      </span>
+      </button> : <span
+        ref={termRef}
+        className="glossary-term"
+        role={embedded ? undefined : 'term'}
+        tabIndex={embedded ? undefined : 0}
+        aria-description={description}
+        aria-describedby={open ? id : undefined}
+        onFocus={embedded ? undefined : focus}
+        onBlur={embedded ? undefined : blur}
+        onClick={embedded ? undefined : toggle}
+        onKeyDown={event => {
+          if (!embedded && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault()
+            toggle()
+          }
+        }}
+      >{inlineText}</span>}
+      {inlineText === undefined ? tooltip : open && portalTarget && createPortal(tooltip, portalTarget)}
     </span>
   )
 }

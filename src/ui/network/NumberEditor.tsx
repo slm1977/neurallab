@@ -1,3 +1,4 @@
+import { GlossaryText } from '../GlossaryText'
 import { useEffect, useState } from 'react'
 import { MAX_LAYER_SIZE } from '../../core/neuron'
 import { it } from '../../i18n/it'
@@ -40,7 +41,7 @@ export function NumberEditor({ id, label, help, value, sizeField = false, locked
       onApply(number)
     }}>
       <div className="label-with-info">
-        <label htmlFor={id}>{label}</label>
+        <label htmlFor={id}><GlossaryText embedded>{label}</GlossaryText></label>
         <InfoTip label={label} description={help} />
       </div>
       <div className="number-editor-row">

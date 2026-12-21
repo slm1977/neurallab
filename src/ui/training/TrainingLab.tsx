@@ -13,6 +13,8 @@ import { validateTraining } from '../../training/session'
 import type { StepMode } from '../../training/session'
 import type { useTraining } from '../../state/useTraining'
 import { InfoTip } from '../InfoTip'
+import { GlossaryText } from '../GlossaryText'
+import { glossaryDescription } from '../glossary'
 import { useNarrowViewport } from '../useNarrowViewport'
 import { formatNumber } from '../neuron/formatNumber'
 import { TrainingDetails } from './TrainingDetails'
@@ -22,12 +24,12 @@ import { HISTORY_MIB } from '../../training/timeline'
 import './training.css'
 
 function Metric({ label, help, value, testId, accent = false }: { label: string; help: string; value: string | number; testId: string; accent?: boolean }) {
-  return <div className={`metric${accent ? ' metric-output' : ''}`}><div className="label-with-info"><span className="metric-label">{label}</span>
+  return <div className={`metric${accent ? ' metric-output' : ''}`}><div className="label-with-info"><span className="metric-label"><GlossaryText>{label}</GlossaryText></span>
     <InfoTip label={label} description={help} /></div><strong data-testid={testId}>{value}</strong></div>
 }
 
 function Action({ label, help, disabled, onClick, primary = false }: { label: string; help: string; disabled?: boolean; onClick: () => void; primary?: boolean }) {
-  return <div className="label-with-info training-action"><button type="button" className={`network-button${primary ? ' network-primary' : ''}`} disabled={disabled} onClick={onClick}>{label}</button>
+  return <div className="label-with-info training-action"><button type="button" className={`network-button${primary ? ' network-primary' : ''}`} disabled={disabled} onClick={onClick}><GlossaryText embedded>{label}</GlossaryText></button>
     <InfoTip label={label} description={help} /></div>
 }
 
@@ -111,7 +113,7 @@ export function TrainingLab({ network, training, source, onFixtureChange, visibl
   return (
     <section className="training-lab" aria-labelledby="training-title">
       <header className="microscope-header"><div><div className="heading-with-info"><h2 id="training-title">{t.title}</h2><InfoTip label={t.title} description={t.help.title} /></div>
-        <p className="secondary">{t.intro}</p></div></header>
+        <p className="secondary"><GlossaryText>{t.intro}</GlossaryText></p></div></header>
       {historical && <p className="timeline-notice" role="status">STORICO · Stai consultando l’operazione {history.cursor}. Torna al presente o riprendi da qui nella Time Machine.</p>}
       <div className="metrics training-metrics" aria-label="Metriche di addestramento">
         <Metric label="Epoche completate" help={t.help.completedEpochs} value={snapshot?.epochs ?? 0} testId="training-epochs" />
@@ -126,11 +128,11 @@ export function TrainingLab({ network, training, source, onFixtureChange, visibl
         <Metric label="Loss validation" help="Errore medio sulla partizione di validazione, valutata a fine epoca con i parametri correnti." value={fmt(snapshot.validationMetrics.loss)} testId="validation-loss" />
         {dataset.task === 'regression' ? <Metric label="MAE validation" help="Errore assoluto medio sugli esempi di validation." value={fmt(snapshot.validationMetrics.mae)} testId="validation-mae" /> : <Metric label="Accuracy validation" help="Percentuale di classificazioni corrette nella partizione validation." value={`${fmt((snapshot.validationMetrics.accuracy ?? 0) * 100)}%`} testId="validation-accuracy" />}
       </div>}
-      {snapshot?.validationError && <p className="error-message small" role="status">Metriche di validazione non disponibili: {snapshot.validationError}</p>}
+      {snapshot?.validationError && <p className="error-message small" role="status"><GlossaryText>Metriche di validazione non disponibili: {snapshot.validationError}</GlossaryText></p>}
       {mobile && <div className="segmented editor-tabs training-tabs" role="tablist" aria-label="Pannelli di addestramento">
         {panels.map(panel => <button key={panel} id={`training-tab-${panel}`} ref={element => { tabRefs.current[panel] = element }}
           type="button" role="tab" aria-selected={selectedPanel === panel} tabIndex={selectedPanel === panel ? 0 : -1}
-          aria-controls={`training-panel-${panel}`} onClick={() => selectPanel(panel)} onKeyDown={event => tabKey(event, panel)}>{panelNames[panel]}</button>)}
+          aria-controls={`training-panel-${panel}`} onClick={() => selectPanel(panel)} onKeyDown={event => tabKey(event, panel)}><GlossaryText embedded>{panelNames[panel]}</GlossaryText></button>)}
       </div>}
       <div className="training-workbench">
         <div className="training-sidebar" {...panelProps('config')}>
@@ -150,29 +152,29 @@ export function TrainingLab({ network, training, source, onFixtureChange, visibl
                 {Array.from(sample.x, (value, j) => <td key={`x${j}`}>{fmt(value)}</td>)}{Array.from(sample.y, (value, j) => <td key={`y${j}`}>{fmt(value)}</td>)}</tr>)}</tbody>
             </table></div>
             {dataset.train.length > pageSize && <div className="table-pagination"><button type="button" className="network-button small-button" disabled={page === 0} onClick={() => setSamplePage(page - 1)}>Precedente</button><span className="small">{page * pageSize + 1}–{Math.min(dataset.train.length, (page + 1) * pageSize)} / {dataset.train.length}</span><button type="button" className="network-button small-button" disabled={(page + 1) * pageSize >= dataset.train.length} onClick={() => setSamplePage(page + 1)}>Successiva</button></div>}
-            <p className="secondary small" data-testid="training-split-counts">Training: {dataset.train.length} · Validation: {dataset.validation?.length ?? source.rows.filter(row => row.split === 'validation').length} · Test: {dataset.test?.length ?? source.rows.filter(row => row.split === 'test').length}</p>
-            <p className="secondary small">{source.normalize ? 'La tabella usa gli ingressi normalizzati con statistiche del training.' : 'La tabella contiene i soli campioni di training.'} {source.rows.length === dataset.train.length ? 'Le metriche riguardano tutti gli esempi disponibili.' : 'Validation è valutata a fine epoca. Il test è riservato alla valutazione su richiesta.'}</p>
+            <p className="secondary small" data-testid="training-split-counts"><GlossaryText>Training: {dataset.train.length} · Validation: {dataset.validation?.length ?? source.rows.filter(row => row.split === 'validation').length} · Test: {dataset.test?.length ?? source.rows.filter(row => row.split === 'test').length}</GlossaryText></p>
+            <p className="secondary small"><GlossaryText>{source.normalize ? 'La tabella usa gli ingressi normalizzati con statistiche del training.' : 'La tabella contiene i soli campioni di training.'} {source.rows.length === dataset.train.length ? 'Le metriche riguardano tutti gli esempi disponibili.' : 'Validation è valutata a fine epoca. Il test è riservato alla valutazione su richiesta.'}</GlossaryText></p>
           </section>
           <section className="panel" aria-labelledby="training-config-title">
             <div className="heading-with-info"><h3 id="training-config-title">Configurazione SGD</h3><InfoTip label="Configurazione SGD" description={t.help.config} /></div>
-            <div className="select-control"><div className="label-with-info"><label htmlFor="training-loss-kind">Funzione di loss</label><InfoTip label="Funzione di loss" description={t.help.loss} /></div>
-              <select id="training-loss-kind" disabled={active} value={loss} onChange={event => setLossChoice({ task: source.task, loss: event.target.value as LossKind })}>
-                <option value="mse">MSE — errore quadratico medio</option><option value="bce">BCE — binaria</option><option value="ce">CE — multiclasse</option>
+            <div className="select-control"><div className="label-with-info"><label htmlFor="training-loss-kind"><GlossaryText embedded>Funzione di loss</GlossaryText></label><InfoTip label="Funzione di loss" description={t.help.loss} /></div>
+              <select id="training-loss-kind" className="glossary-select" title={glossaryDescription(loss.toUpperCase())} disabled={active} value={loss} onChange={event => setLossChoice({ task: source.task, loss: event.target.value as LossKind })}>
+                <option value="mse" title={glossaryDescription('MSE')}>MSE — errore quadratico medio</option><option value="bce" title={glossaryDescription('BCE')}>BCE — binaria</option><option value="ce" title={glossaryDescription('CE')}>CE — multiclasse</option>
               </select>
             </div>
             {numericFields.map(({ key, label }) => <div className="select-control" key={key}>
-              <div className="label-with-info"><label htmlFor={`training-${key}`}>{label}</label><InfoTip label={label} description={key === 'maxEpochs' ? t.help.epochs : t.help[key]} /></div>
+              <div className="label-with-info"><label htmlFor={`training-${key}`}><GlossaryText embedded>{label}</GlossaryText></label><InfoTip label={label} description={key === 'maxEpochs' ? t.help.epochs : t.help[key]} /></div>
               <input id={`training-${key}`} type="number" step={key === 'learningRate' ? 'any' : 1} disabled={active} value={drafts[key]}
                 onChange={event => setDrafts({ ...drafts, [key]: event.target.value })} />
             </div>)}
-            <div className="label-with-info"><label className="training-checkbox"><input type="checkbox" checked={shuffle} disabled={active} onChange={event => setShuffle(event.target.checked)} /> Mescola a ogni epoca</label><InfoTip label="Mescola a ogni epoca" description={t.help.shuffle} /></div>
+            <div className="label-with-info"><label className="training-checkbox"><GlossaryText embedded><input type="checkbox" checked={shuffle} disabled={active} onChange={event => setShuffle(event.target.checked)} /> Mescola a ogni epoca</GlossaryText></label><InfoTip label="Mescola a ogni epoca" description={t.help.shuffle} /></div>
             <div className="select-control"><div className="label-with-info"><label htmlFor="training-history-budget">Budget Time Machine</label><InfoTip label="Budget Time Machine" description="Imposta quanta memoria può usare la storia. Quando si riempie, i segmenti più vecchi vengono rimossi e l’intervallo disponibile avanza." /></div>
               <select id="training-history-budget" disabled={active} value={historyMiB} onChange={event => setHistoryMiB(Number(event.target.value))}>
                 {[4, 8, 16, 32, 64].map(value => <option value={value} key={value}>{value} MiB</option>)}
               </select>
             </div>
-            <p className="secondary small">Rete corrente: {network.spec.layers.map(layer => layer.neuronIds.length).join(' → ')} · {network.spec.layers.at(-1)!.activation}</p>
-            {invalid && <p className="error-message small" role="status">{invalid}</p>}
+            <p className="secondary small">Rete corrente: {network.spec.layers.map(layer => layer.neuronIds.length).join(' → ')} · <GlossaryText>{network.spec.layers.at(-1)!.activation}</GlossaryText></p>
+            {invalid && <p className="error-message small" role="status"><GlossaryText>{invalid}</GlossaryText></p>}
             {active ? <p className="secondary small">Per cambiare dataset o configurazione, chiudi la sessione.</p> :
               <Action label="Prepara sessione" help={t.help.prepare} primary disabled={Boolean(invalid) || pending} onClick={() => { training.init(network, dataset, config, historyMiB * HISTORY_MIB); selectPanel('controls') }} />}
           </section>
@@ -181,13 +183,13 @@ export function TrainingLab({ network, training, source, onFixtureChange, visibl
           <section className="panel training-controls" {...panelProps('controls', 'training-controls-title')}>
             <div className="heading-with-info"><h3 id="training-controls-title">Controlli di addestramento</h3><InfoTip label="Controlli di addestramento" description={t.help.controls} /></div>
             <div className="training-status-row"><strong role="status" data-testid="training-status">{pending ? 'Comando in corso…' : snapshot ? historical ? 'Consultazione storica' : t.status[snapshot.status] : 'Sessione da preparare'}</strong>
-              {snapshot && <span className="secondary small">Metriche epoca {snapshot.metrics.epoch}</span>}</div>
-            {(error || snapshot?.error) && <p className="error-message" role="alert">{error || snapshot?.error}</p>}
+              {snapshot && <span className="secondary small"><GlossaryText>Metriche epoca {snapshot.metrics.epoch}</GlossaryText></span>}</div>
+            {(error || snapshot?.error) && <p className="error-message" role="alert"><GlossaryText>{error || snapshot?.error}</GlossaryText></p>}
             {snapshot && <div className="training-progress">
               <div className="label-with-info"><strong>Prossima fase</strong><InfoTip label="Prossima fase" description={t.help.progress} /></div>
-              <div className="training-phases" aria-label="Fasi del calcolo">{Object.entries(t.phase).map(([phase, label]) => <span key={phase} className={phase === snapshot.phase ? 'training-phase current' : 'training-phase'} aria-current={phase === snapshot.phase ? 'step' : undefined}>{label}</span>)}</div>
+              <div className="training-phases" aria-label="Fasi del calcolo">{Object.entries(t.phase).map(([phase, label]) => <span key={phase} className={phase === snapshot.phase ? 'training-phase current' : 'training-phase'} aria-current={phase === snapshot.phase ? 'step' : undefined}><GlossaryText>{label}</GlossaryText></span>)}</div>
               <p data-testid="training-phase" className="sr-only">{snapshot.phase}</p>
-              <p className="secondary small" data-testid="training-batch-progress">Batch: {snapshot.status === 'completed' ? 'concluso' : `${snapshot.batchSamples}/${snapshot.batchLength}`} · Epoca: {epochPosition}/{dataset.train.length} campioni · Totale: {snapshot.samples}</p>
+              <p className="secondary small" data-testid="training-batch-progress"><GlossaryText>Batch: {snapshot.status === 'completed' ? 'concluso' : `${snapshot.batchSamples}/${snapshot.batchLength}`} · Epoca: {epochPosition}/{dataset.train.length} campioni · Totale: {snapshot.samples}</GlossaryText></p>
               <progress max={dataset.train.length} value={epochPosition} aria-label="Campioni elaborati nell’epoca" />
             </div>}
             <div className="training-actions">
@@ -212,7 +214,7 @@ export function TrainingLab({ network, training, source, onFixtureChange, visibl
             busy={busy} canAdvance={canAdvance} send={training.send} mobile={mobile} /></div>}
           {history && <div hidden={mobile && selectedPanel !== 'controls'}><TimeMachinePanel history={history} busy={busy} send={training.send} /></div>}
           {snapshot ? <div className="training-details" hidden={mobile && (selectedPanel === 'controls' || selectedPanel === 'debugger')}><TrainingDetails snapshot={snapshot} config={config} mobilePanel={mobile ? selectedPanel : undefined} /></div> : <section className="panel"><div className="heading-with-info"><h3>Come avviene l’apprendimento</h3><InfoTip label="Come avviene l’apprendimento" description={t.help.title} /></div>
-            <ol className="training-intro-list"><li><strong>Forward</strong> — la rete calcola la risposta.</li><li><strong>Loss</strong> — confronta la risposta con il target.</li><li><strong>Backpropagation</strong> — misura come i parametri influenzano l’errore.</li><li><strong>SGD</strong> — modifica pesi e bias usando il gradiente medio del batch.</li></ol></section>}
+            <ol className="training-intro-list"><li><strong>Forward</strong> — la rete calcola la risposta.</li><li><GlossaryText><strong><GlossaryText>Loss</GlossaryText></strong> — confronta la risposta con il target.</GlossaryText></li><li><strong><GlossaryText>Backpropagation</GlossaryText></strong> — misura come i parametri influenzano l’errore.</li><li><GlossaryText><strong>SGD</strong> — modifica pesi e bias usando il gradiente medio del batch.</GlossaryText></li></ol></section>}
         </div>
       </div>
     </section>

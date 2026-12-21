@@ -2,7 +2,18 @@
 
 Software realizzato da Stefano Leone Monni esclusivamente per scopi didattici ed educativi. Versione 1.0.0, licenza [MIT](../LICENSE).
 
-NeuralLab è un laboratorio interattivo in italiano per lo studio delle reti neurali al liceo. I calcoli e i dati sono elaborati nel browser. Il tema iniziale è scuro. Il comando Tema chiaro permette di cambiare la combinazione cromatica. Le icone «i» accanto ai titoli e ai controlli mostrano spiegazioni con mouse, tastiera o touch. Esc chiude la spiegazione.
+NeuralLab è un laboratorio interattivo in italiano per lo studio delle reti neurali al liceo. I calcoli e i dati sono elaborati nel browser. Il tema iniziale è scuro. Il comando Tema chiaro permette di cambiare la combinazione cromatica. Le icone «i» accanto ai titoli e ai controlli mostrano spiegazioni con mouse, tastiera o touch. I termini sottolineati con tratto puntinato mostrano la definizione del glossario. Passa il mouse sul termine o selezionalo con la tastiera. Esc chiude la spiegazione.
+
+## La tua prima rete con il tutorial AND
+
+Apri **Tutorial** dal menu principale oppure **Apri tutorial guidato** nella Guida. Inizia il tutorial dopo aver esportato eventuali lavori da conservare. La rete, il dataset e la configurazione saranno sostituiti dopo la conferma.
+
+1. In Costruisci aggiungi il secondo ingresso, lascia un neurone di uscita con sigmoid e inizializza con Xavier uniforme, seed 42. Hai costruito una rete 2→1 con due pesi e un bias.
+2. In Dataset carica il preset AND. Le quattro righe rappresentano tutti i possibili stati di due interruttori. Il target vale 1 solo quando entrambi sono accesi. Tutte le righe appartengono al training e la standardizzazione è disattivata.
+3. In Addestra usa BCE, learning rate 0,5, batch 4, seed 42 e 500 epoche. Premi Prepara sessione, poi Passo batch e Avvia. Confronta la loss iniziale e finale e attendi che l'accuracy raggiunga il 100%.
+4. In Interroga inserisci a mano (0,0), (0,1), (1,0) e (1,1), premendo Calcola previsione dopo ogni coppia. Lascia la soglia a 0,5. Il tutorial registra le uscite effettive e verifica le classi attese 0, 0, 0 e 1.
+
+Ogni passaggio viene verificato prima di sbloccare il successivo. Il tutorial resta accessibile mentre ti sposti tra gli ambienti. Alla fine puoi analizzare, interrogare ed esportare il progetto addestrato. Queste quattro previsioni verificano l'apprendimento della tabella logica, perché gli esempi sono gli stessi utilizzati durante il training.
 
 ## Un percorso completo con XOR
 
@@ -27,7 +38,8 @@ NeuralLab è un laboratorio interattivo in italiano per lo studio delle reti neu
 | Esperimenti | E01–E12 con configurazione, domande, relazione e criteri di successo. |
 | Progetto | JSON con anteprima, CSV dataset, autosave locale e recupero esplicito. |
 | Avanzato | Confronto A/B, manual training, ablazione, challenge, codice reale del motore. |
-| Guida | Percorso integrato, glossario e riferimenti. |
+| Guida | Orientamento nell'applicazione, collegamenti agli ambienti, glossario e riferimenti. |
+| Tutorial | Percorso interattivo AND in quattro passaggi con verifica di rete, dataset, addestramento e previsioni. |
 
 ## Formule
 

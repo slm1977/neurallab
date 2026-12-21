@@ -5,6 +5,8 @@ import { addRow, changeColumns, logicalTrainingOnly, pasteCells, removeRow, rena
 import { datasetTsv, parseDelimited, exportDatasetJson } from '../../datasets/importExport'
 import { DatasetHeading, datasetNumber, splitNames } from './DatasetControls'
 import { InfoTip } from '../InfoTip'
+import { GlossaryText } from '../GlossaryText'
+import { glossaryDescription } from '../glossary'
 
 const pageSize = 20
 const message = (error: unknown) => error instanceof Error ? error.message : String(error)
@@ -94,8 +96,8 @@ export function DatasetTable({ dataset, locked, change, selected, onSelect }: { 
     <DatasetHeading title="Editor tabellare" help="Ogni riga è un esempio. Le feature sono gli ingressi, i target le risposte attese. Modifica una cella e premi Invio o esci dal campo. Puoi incollare blocchi di celle tabulate, rinominare le colonne e assegnare le partizioni." />
     <div className="dataset-actions">
       <div className="label-with-info"><button className="network-button network-primary" disabled={locked || dataset.rows.length >= MAX_DATA_ROWS} type="button" onClick={() => { apply(() => addRow(dataset)); setFilter('all'); setPage(Math.floor(dataset.rows.length / pageSize)) }}>Aggiungi riga</button><InfoTip label="Aggiungi riga" description="Aggiunge un campione di training con valori iniziali pari a zero e una classe valida per i target one-hot." /></div>
-      <div className="label-with-info"><button className="network-button" type="button" disabled={locked || dataset.featureNames.length >= 64} onClick={() => apply(() => changeColumns(dataset, 'feature'))}>+ Feature</button><InfoTip label="Aggiungi feature" description="Aggiunge un ingresso a ogni campione. Aggiorna la dimensione della rete in Costruisci se necessario." /></div>
-      <div className="label-with-info"><button className="network-button" type="button" disabled={locked || dataset.targetNames.length >= 64} onClick={() => apply(() => changeColumns(dataset, 'target'))}>+ Target</button><InfoTip label="Aggiungi target" description="Aggiunge una colonna di risultati attesi o una nuova classe nella classificazione multiclasse." /></div>
+      <div className="label-with-info"><button className="network-button" type="button" disabled={locked || dataset.featureNames.length >= 64} onClick={() => apply(() => changeColumns(dataset, 'feature'))}><GlossaryText embedded>+ Feature</GlossaryText></button><InfoTip label="Aggiungi feature" description="Aggiunge un ingresso a ogni campione. Aggiorna la dimensione della rete in Costruisci se necessario." /></div>
+      <div className="label-with-info"><button className="network-button" type="button" disabled={locked || dataset.targetNames.length >= 64} onClick={() => apply(() => changeColumns(dataset, 'target'))}><GlossaryText embedded>+ Target</GlossaryText></button><InfoTip label="Aggiungi target" description="Aggiunge una colonna di risultati attesi o una nuova classe nella classificazione multiclasse." /></div>
       <div className="label-with-info"><button className="network-button" type="button" onClick={copy}>Copia tabella</button><InfoTip label="Copia tabella" description="Copia feature e target in formato tabulato, adatto a un foglio di calcolo. Per incollare un blocco, seleziona la prima cella di destinazione e usa Incolla." /></div>
       <div className="label-with-info"><button className="network-button" type="button" disabled={locked} aria-expanded={pasteOpen} onClick={() => {
         setPasteOpen(!pasteOpen); setPasteRow(String(Math.max(0, dataset.rows.findIndex(row => row.id === selected)) + 1)); setPasteColumn('1')
@@ -103,7 +105,7 @@ export function DatasetTable({ dataset, locked, change, selected, onSelect }: { 
       <div className="label-with-info"><button className="network-button" type="button" onClick={download}>Esporta JSON</button><InfoTip label="Esporta JSON" description="Scarica il dataset con identificatori, etichette, righe e partizioni in un formato che può essere ricaricato nell'editor." /></div>
     </div>
     <div className="dataset-filter"><div className="label-with-info"><label htmlFor="dataset-row-filter">Righe visualizzate</label><InfoTip label="Righe visualizzate" description="Filtra la tabella per partizione. Gli esempi restano memorizzati nel dataset." /></div>
-      <select id="dataset-row-filter" value={filter} onChange={event => { setFilter(event.target.value as typeof filter); setPage(0) }}><option value="all">Tutte le righe</option>{Object.entries(splitNames).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></div>
+      <select id="dataset-row-filter" className="glossary-select" title={glossaryDescription(filter)} value={filter} onChange={event => { setFilter(event.target.value as typeof filter); setPage(0) }}><option value="all">Tutte le righe</option>{Object.entries(splitNames).map(([id, label]) => <option key={id} value={id} title={glossaryDescription(label)}>{label}</option>)}</select></div>
     {pasteOpen && <form className="dataset-block-paste" onSubmit={event => {
       event.preventDefault()
       try {
@@ -121,14 +123,14 @@ export function DatasetTable({ dataset, locked, change, selected, onSelect }: { 
       <table className="network-table dataset-edit-table"><caption className="sr-only">Campioni del dataset</caption>
         <thead><tr><th scope="col">Riga</th><th scope="col">Partizione</th>{dataset.task === 'multiclass' && <th scope="col">Classe</th>}
           {(['feature', 'target'] as const).flatMap(kind => (kind === 'feature' ? dataset.featureNames : dataset.targetNames).map((name, i) => <th scope="col" key={`${kind}-${i}`} className={kind === 'target' ? 'dataset-target' : ''}>
-            <span className="small secondary">{kind === 'feature' ? 'Feature' : 'Target'} {i + 1}</span>
+            <span className="small secondary"><GlossaryText>{kind === 'feature' ? 'Feature' : 'Target'} {i + 1}</GlossaryText></span>
             <ColumnLabel name={name} label={`Nome ${kind} ${i + 1}`} locked={locked} apply={value => change(renameColumn(dataset, kind, i, value))} />
             <button type="button" className="network-button small-button dataset-remove" aria-label={`Rimuovi colonna ${name}`} disabled={locked || (kind === 'feature' ? dataset.featureNames.length <= 1 : dataset.targetNames.length <= (dataset.task === 'multiclass' ? 2 : 1))} onClick={() => {
               if (window.confirm(`Rimuovere la colonna ${name} da tutte le righe?`)) apply(() => changeColumns(dataset, kind, i))
             }}>×</button></th>))}<th scope="col">Azioni</th></tr></thead>
         <tbody>{rows.map(({ row, index }) => <tr key={row.id} className={selected === row.id ? 'dataset-selected-row' : undefined}>
           <th scope="row"><button type="button" className="network-button small-button" aria-pressed={selected === row.id} onClick={() => onSelect(row.id)} aria-label={`Seleziona riga ${index + 1}`}>{index + 1}</button><small>{row.id}</small></th>
-          <td><select aria-label={`Partizione riga ${index + 1}`} value={row.split} disabled={locked || logicalTrainingOnly(dataset)} onChange={event => apply(() => updateRow(dataset, row.id, { split: event.target.value as DataSplit }))}>{Object.entries(splitNames).map(([id, label]) => <option value={id} key={id}>{label}</option>)}</select></td>
+          <td><select className="glossary-select" title={glossaryDescription(row.split)} aria-label={`Partizione riga ${index + 1}`} value={row.split} disabled={locked || logicalTrainingOnly(dataset)} onChange={event => apply(() => updateRow(dataset, row.id, { split: event.target.value as DataSplit }))}>{Object.entries(splitNames).map(([id, label]) => <option value={id} key={id} title={glossaryDescription(label)}>{label}</option>)}</select></td>
           {dataset.task === 'multiclass' && <td><select aria-label={`Classe riga ${index + 1}`} value={rowClass(dataset, row)} disabled={locked} onChange={event => apply(() => updateRow(dataset, row.id, { y: targetForClass(dataset, Number(event.target.value)) }))}>{dataset.targetNames.map((name, i) => <option value={i} key={i}>{name}</option>)}</select></td>}
           {(['x','y'] as const).flatMap(kind => Array.from(row[kind], (value, column) => <td key={`${kind}${column}`} className={kind === 'y' ? 'dataset-target' : ''}><EditableCell value={value}
             label={`Riga ${index + 1}, ${kind === 'x' ? dataset.featureNames[column] : dataset.targetNames[column]}`} locked={locked} readOnly={kind === 'y' && dataset.task === 'multiclass'}

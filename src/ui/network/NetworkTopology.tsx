@@ -7,6 +7,8 @@ import { RNG_VERSION } from '../../core/rng'
 import { it } from '../../i18n/it'
 import { layerLabel } from '../../state/networkEditor'
 import { InfoTip } from '../InfoTip'
+import { GlossaryText } from '../GlossaryText'
+import { glossaryDescription } from '../glossary'
 import { NumberEditor } from './NumberEditor'
 
 interface InitializationControlsProps {
@@ -66,7 +68,7 @@ function InitializationControls({ config, locked = false, onInitialize }: Initia
       {random && (
         <>
           <div className="label-with-info">
-            <label htmlFor="init-seed">{it.editor.seed}</label>
+            <label htmlFor="init-seed"><GlossaryText embedded>{it.editor.seed}</GlossaryText></label>
             <InfoTip label={it.editor.seed} description={it.editor.help.seed} />
           </div>
           <input id="init-seed" disabled={locked} type="number" step="1" min="0" max="4294967295" value={seed} onChange={event => setSeed(event.target.value)} />
@@ -90,7 +92,7 @@ function InitializationControls({ config, locked = false, onInitialize }: Initia
           </div>
         </div>
       )}
-      {kind === 'zero' && <p className="secondary small">{it.editor.zeroWarning}</p>}
+      {kind === 'zero' && <p className="secondary small"><GlossaryText>{it.editor.zeroWarning}</GlossaryText></p>}
       {error && <p className="field-error" role="status">{error}</p>}
       <button type="submit" disabled={locked} className="network-button network-primary">{it.editor.applyInitialization}</button>
     </form>
@@ -134,12 +136,12 @@ export function NetworkTopology({ network, locked = false, onEdit, onActivation,
                     <InfoTip label={`${it.editor.activation} ${label}`} description={it.editor.help.activation} />
                   </div>
                   <select
-                    id={`activation-${layer.id}`} disabled={locked} value={layer.activation}
+                    id={`activation-${layer.id}`} className="glossary-select" title={glossaryDescription(it.neuron.activations[layer.activation].name)} disabled={locked} value={layer.activation}
                     onChange={event => onActivation(layer.id, event.target.value as LayerActivation)}
                     aria-label={`${it.editor.activation} ${label.toLowerCase()}`}
                   >
-                    {scalarActivations.map(activation => <option key={activation} value={activation}>{it.neuron.activations[activation].name}</option>)}
-                    {index === layers.length - 1 && <option value="softmax">{it.neuron.activations.softmax.name}</option>}
+                    {scalarActivations.map(activation => <option key={activation} value={activation} title={glossaryDescription(it.neuron.activations[activation].name)}>{it.neuron.activations[activation].name}</option>)}
+                    {index === layers.length - 1 && <option value="softmax" title={glossaryDescription('Softmax')}>{it.neuron.activations.softmax.name}</option>}
                   </select>
                 </div>
               )}

@@ -9,6 +9,7 @@ import type { TrainingOperation, TrainingTraceEvent } from '../../training/event
 import type { TimelineSummary } from '../../training/timeline'
 import type { CommandPayload } from '../../worker/protocol'
 import { InfoTip } from '../InfoTip'
+import { GlossaryText } from '../GlossaryText'
 import { NetworkCanvas } from '../network/NetworkCanvas'
 import { formatNumber } from '../neuron/formatNumber'
 
@@ -102,13 +103,13 @@ export function TrainingDebugger({ snapshot, config, history, busy, canAdvance, 
           <div className="debugger-operation">
             <div className="heading-with-info"><h4>Operazione corrente</h4><InfoTip label="Operazione corrente" description="Mostra l’ultimo calcolo effettivo del motore. I numeri sono quelli usati dal core; le cache complete del campione diventano disponibili al termine della rispettiva fase." /></div>
             {event ? <>
-              <p className="secondary small">Passo <strong data-testid="debugger-index">{event.logicalIndex}</strong> · {t.phase[event.phase]} · {event.sampleId} · parametri rev. {event.parameterRevision}</p>
-              <strong className="debugger-operation-name" data-testid="debugger-operation">{operationNames[event.operation]}</strong>
-              <p className="training-formula" data-testid="debugger-formula">{event.formula}</p>
-              <dl className="debugger-operands">{event.operands.map((operand, i) => <div key={i}><dt>{operandNames(event, config)[i] ?? `Operando ${i + 1}`}</dt><dd>{fmt(operand)}</dd></div>)}</dl>
+              <p className="secondary small">Passo <strong data-testid="debugger-index">{event.logicalIndex}</strong> · <GlossaryText>{t.phase[event.phase]}</GlossaryText> · {event.sampleId} · parametri rev. {event.parameterRevision}</p>
+              <strong className="debugger-operation-name" data-testid="debugger-operation"><GlossaryText>{operationNames[event.operation]}</GlossaryText></strong>
+              <p className="training-formula" data-testid="debugger-formula"><GlossaryText>{event.formula}</GlossaryText></p>
+              <dl className="debugger-operands">{event.operands.map((operand, i) => <div key={i}><dt><GlossaryText>{operandNames(event, config)[i] ?? `Operando ${i + 1}`}</GlossaryText></dt><dd>{fmt(operand)}</dd></div>)}</dl>
               <div className="debugger-result"><span>Risultato</span><strong data-testid="debugger-result">{fmt(event.result)}</strong></div>
               {event.masked && <p className="secondary small">Maschera attiva: il contributo è nullo e i parametri interessati sono conservati.</p>}
-              {event.epochCompleted !== undefined && <p className="timeline-notice">Epoca {event.epochCompleted} completata. Metriche di training aggiornate.{event.sessionCompleted ? ' Sessione completata.' : ''}</p>}
+              {event.epochCompleted !== undefined && <p className="timeline-notice"><GlossaryText>Epoca {event.epochCompleted} completata. Metriche di training aggiornate.{event.sessionCompleted ? ' Sessione completata.' : ''}</GlossaryText></p>}
               {eventSelection && <div className="label-with-info"><button className="network-button" type="button" onClick={() => setPicked(eventSelection)}>Ispeziona elemento attivo</button><InfoTip label="Ispeziona elemento attivo" description="Seleziona l’arco o il neurone dell’operazione corrente per confrontare i suoi parametri." /></div>}
             </> : <p className="secondary">La rete è pronta. Avanza di una operazione per iniziare.</p>}
             {snapshot.phaseProgress && <p className="small secondary" data-testid="debugger-phase-progress">Operazioni della fase: {snapshot.phaseProgress.done}/{snapshot.phaseProgress.total}</p>}
@@ -123,12 +124,12 @@ export function TrainingDebugger({ snapshot, config, history, busy, canAdvance, 
               <InfoTip label="Inspector del parametro" description="Confronta il parametro attuale, il gradiente del campione, la media sul batch e la correzione SGD. I valori prima/dopo si riferiscono al batch indicato e cambiano mentre consulti la storia." /></div>
             {selectedEdge && !selectedEdge.enabled && <p className="secondary small">Arco disattivato</p>}
             {parameterLayer < 0 ? <p className="secondary small">Valore di ingresso: {fmt(calc?.sample.x[row])}</p> : <>
-              <p className="secondary small">{selectedEdge ? 'Peso' : 'Bias'} · batch {update?.number ?? '—'}{update ? update.committed ? ' confermato' : ' proposto' : ''}</p>
+              <p className="secondary small"><GlossaryText>{selectedEdge ? 'Peso' : 'Bias'} · batch {update?.number ?? '—'}{update ? update.committed ? ' confermato' : ' proposto' : ''}</GlossaryText></p>
               <dl className="debugger-operands">
                 <div><dt>Attuale</dt><dd data-testid="debugger-selected-current">{fmt(current)}</dd></div>
-                <div><dt>Gradiente campione</dt><dd>{fmt(sampleGradient)}</dd></div>
-                <div><dt>Gradiente medio</dt><dd>{fmt(mean)}</dd></div>
-                <div><dt>Learning rate η</dt><dd>{fmt(config.learningRate)}</dd></div>
+                <div><dt><GlossaryText>Gradiente campione</GlossaryText></dt><dd>{fmt(sampleGradient)}</dd></div>
+                <div><dt><GlossaryText>Gradiente medio</GlossaryText></dt><dd>{fmt(mean)}</dd></div>
+                <div><dt><GlossaryText>Learning rate η</GlossaryText></dt><dd>{fmt(config.learningRate)}</dd></div>
                 <div><dt>Prima</dt><dd>{fmt(before)}</dd></div><div><dt>Dopo</dt><dd>{fmt(after)}</dd></div>
                 <div><dt>Variazione (dopo − prima)</dt><dd>{fmt(before === undefined || after === undefined ? undefined : after - before)}</dd></div>
               </dl>

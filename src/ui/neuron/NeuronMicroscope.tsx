@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { it } from '../../i18n/it'
 import { InfoTip } from '../InfoTip'
+import { GlossaryText } from '../GlossaryText'
 import { ActivationChart } from './ActivationChart'
 import { NeuronControls } from './NeuronControls'
 import { NeuronDiagram } from './NeuronDiagram'
@@ -91,7 +92,7 @@ export function NeuronMicroscope() {
                 <tr>
                   <th scope="col">{it.neuron.term}</th>
                   <th scope="col">{it.neuron.input} x</th>
-                  <th scope="col">{it.neuron.weight} w</th>
+                  <th scope="col"><GlossaryText>{it.neuron.weight} w</GlossaryText></th>
                   <th scope="col">{it.neuron.product}</th>
                 </tr>
               </thead>
@@ -127,20 +128,20 @@ export function NeuronMicroscope() {
             <h3 id="activation-title">{it.neuron.activationChart}</h3>
             <InfoTip label={it.neuron.activationChart} description={it.neuron.help.chart} />
           </div>
-          <div className="activation-name">{activationText.name}</div>
-          <p className="activation-expression">{activationText.expression}</p>
+          <div className="activation-name"><GlossaryText>{activationText.name}</GlossaryText></div>
+          <p className="activation-expression"><GlossaryText>{activationText.expression}</GlossaryText></p>
           <ActivationChart activation={activation} trace={trace} precision={precision} />
           <div className="derivative-block">
             <div className="heading-with-info">
               <h4>{it.neuron.derivative}</h4>
               <InfoTip label={it.neuron.derivative} description={it.neuron.help.derivative} />
             </div>
-            <p className="activation-expression">{activationText.derivative}</p>
+            <p className="activation-expression"><GlossaryText>{activationText.derivative}</GlossaryText></p>
             <p className="derivative-value" data-testid="derivative">
               {trace.derivative === null ? it.neuron.derivativeUnavailable : `f′(${format(trace.z)}) = ${format(trace.derivative)}`}
             </p>
           </div>
-          <p className="secondary activation-description">{activationText.description}</p>
+          <p className="secondary activation-description"><GlossaryText>{activationText.description}</GlossaryText></p>
         </section>
       </div>
     </section>

@@ -6,6 +6,8 @@ import { layerLabel } from '../../state/networkEditor'
 import type { NetworkSelection } from '../../state/networkEditor'
 import type { ForwardValues } from '../../state/forwardExplorer'
 import { InfoTip } from '../InfoTip'
+import { GlossaryText } from '../GlossaryText'
+import { glossaryDescription } from '../glossary'
 import { formatNumber, formatSigned } from '../neuron/formatNumber'
 import { NetworkTable } from './NetworkTable'
 
@@ -146,16 +148,16 @@ export function NetworkCanvas({ network, edges, selection, onSelect, values, deb
       </div>
       <p className="secondary small" role="status">{it.editor.visible}: {visibleEdges.length} / {edges.length}</p>
       {debuggerValues && <div className="network-select-control debugger-edge-mode"><div className="label-with-info"><label htmlFor={`${controlId}-training-values`}>Valore degli archi</label><InfoTip label="Valore degli archi" description="Visualizza i pesi attuali, i gradienti dell’ultimo campione oppure la variazione proposta o confermata del batch. Segno, colore e spessore si riferiscono al valore scelto." /></div>
-        <select id={`${controlId}-training-values`} value={edgeValues} onChange={event => setEdgeValues(event.target.value as typeof edgeValues)}>
-          <option value="weight">Pesi attuali</option><option value="gradient">Gradienti del campione</option><option value="change">Variazioni del batch</option>
+        <select id={`${controlId}-training-values`} className="glossary-select" title={glossaryDescription(edgeValues === 'gradient' ? 'Gradiente' : edgeValues === 'change' ? 'Batch' : 'Peso')} value={edgeValues} onChange={event => setEdgeValues(event.target.value as typeof edgeValues)}>
+          <option value="weight" title={glossaryDescription('Pesi')}>Pesi attuali</option><option value="gradient" title={glossaryDescription('Gradienti')}>Gradienti del campione</option><option value="change" title={glossaryDescription('Batch')}>Variazioni del batch</option>
         </select></div>}
-      {activeEvent && <p className="secondary small debugger-direction">{activeEvent.direction === 'forward' ? 'Forward → da sinistra a destra' : activeEvent.direction === 'backward' ? 'Backpropagation ← da destra a sinistra' : 'Operazione sui parametri'}{filterIndex > 0 && activeEvent.layerId && !visibleLayers.some(layer => layer.id === activeEvent.layerId) ? ' · elemento fuori dal filtro' : ''}</p>}
+      {activeEvent && <p className="secondary small debugger-direction"><GlossaryText>{activeEvent.direction === 'forward' ? 'Forward → da sinistra a destra' : activeEvent.direction === 'backward' ? 'Backpropagation ← da destra a sinistra' : 'Operazione sui parametri'}{filterIndex > 0 && activeEvent.layerId && !visibleLayers.some(layer => layer.id === activeEvent.layerId) ? ' · elemento fuori dal filtro' : ''}</GlossaryText></p>}
       {view === 'diagram' ? (
         <>
           <div className="network-canvas-toolbar">
             <div className="network-select-control">
               <div className="label-with-info">
-                <label htmlFor={`${controlId}-labels`}>{showValues ? it.forward.labels : it.editor.labels}</label>
+                <label htmlFor={`${controlId}-labels`}><GlossaryText embedded>{showValues ? it.forward.labels : it.editor.labels}</GlossaryText></label>
                 <InfoTip label={showValues ? it.forward.labels : it.editor.labels} description={showValues ? it.forward.help.labels : it.editor.help.labels} />
               </div>
               <select id={`${controlId}-labels`} value={labels} onChange={event => setLabels(event.target.value as typeof labels)}>
@@ -170,8 +172,8 @@ export function NetworkCanvas({ network, edges, selection, onSelect, values, deb
                   <label htmlFor={`${controlId}-values`}>{it.forward.edgeValues}</label>
                   <InfoTip label={it.forward.edgeValues} description={it.forward.help.edgeValues} />
                 </div>
-                <select id={`${controlId}-values`} value={edgeValues} onChange={event => setEdgeValues(event.target.value as typeof edgeValues)}>
-                  <option value="weight">{it.forward.weightValues}</option>
+                <select id={`${controlId}-values`} className="glossary-select" title={edgeValues === 'weight' ? glossaryDescription(it.forward.weightValues) : undefined} value={edgeValues} onChange={event => setEdgeValues(event.target.value as typeof edgeValues)}>
+                  <option value="weight" title={glossaryDescription(it.forward.weightValues)}>{it.forward.weightValues}</option>
                   <option value="product">{it.forward.productValues}</option>
                 </select>
               </div>
@@ -243,6 +245,7 @@ export function NetworkCanvas({ network, edges, selection, onSelect, values, deb
                 const highlighted = activeEvent?.neuronId === id
                 const ablated = network.spec.ablatedNeuronIds?.includes(id)
                 const activation = ablated ? 'Ablato · a=0' : layer.activation ? it.neuron.activations[layer.activation].name : it.editor.input
+                const definition = glossaryDescription(activation)
                 const value = values?.nodes.get(id)
                 const valueLabel = value ? `a = ${formatNumber(value.a, precision)}` : undefined
                 const pick = { kind: 'neuron', id } as const
@@ -250,19 +253,19 @@ export function NetworkCanvas({ network, edges, selection, onSelect, values, deb
                   <g key={id} role="button" tabIndex={0} aria-label={`${highlighted ? 'Operazione corrente, ' : ''}${it.editor.neuron} ${id}, ${activation}${valueLabel ? `, ${valueLabel}` : ''}`}
                     data-operation-active={highlighted || undefined} aria-pressed={chosen} className={`network-node${chosen ? ' node-selected' : ''}${ablated ? ' node-ablated' : ''}`}
                     onClick={() => onSelect(pick)} onKeyDown={event => keySelect(event, pick)}>
-                    <title>{id} — {activation}{valueLabel ? ` — ${valueLabel}` : ''}</title>
+                    <title>{id} — {activation}{valueLabel ? ` — ${valueLabel}` : ''}{definition ? `\n${definition}` : ''}</title>
                     {highlighted && <circle cx={point.x} cy={point.y} r="29" className="debugger-active-node" />}
                     <circle cx={point.x} cy={point.y} r="23" />
                     <text x={point.x} y={point.y + 4} textAnchor="middle" className="network-node-id">{id}</text>
-                    <text x={point.x} y={point.y + 37} textAnchor="middle" className="network-node-activation">{activation}</text>
+                    <text x={point.x} y={point.y + 37} textAnchor="middle" className={`network-node-activation${definition ? ' glossary-svg-term' : ''}`}>{activation}</text>
                     {valueLabel && <text x={point.x} y={point.y + 52} textAnchor="middle" className="network-node-value">{valueLabel}</text>}
                   </g>
                 )
               }))}
             </svg>
           </div>
-          <p className="secondary small">{debuggerValues ? `${metric?.label ?? 'Pesi attuali'}: verde positivo, salmone negativo, neutro zero. Spessore crescente fino a |valore| = 3. Il simbolo × indica un arco disattivato. La freccia azzurra tratteggiata evidenzia l’operazione corrente.${metric ? ' Il simbolo — indica un valore ancora da calcolare.' : ''}` : it.editor.legend}</p>
-          {showProducts && <p className="secondary small">{it.forward.productLegend}</p>}
+          <p className="secondary small"><GlossaryText>{debuggerValues ? `${metric?.label ?? 'Pesi attuali'}: verde positivo, salmone negativo, neutro zero. Spessore crescente fino a |valore| = 3. Il simbolo × indica un arco disattivato. La freccia azzurra tratteggiata evidenzia l’operazione corrente.${metric ? ' Il simbolo — indica un valore ancora da calcolare.' : ''}` : it.editor.legend}</GlossaryText></p>
+          {showProducts && <p className="secondary small"><GlossaryText>{it.forward.productLegend}</GlossaryText></p>}
           <p className="secondary small">
             {showValues
               ? (showLabels ? it.forward.labelsVisible : it.forward.labelsHidden)

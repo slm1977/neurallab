@@ -3,6 +3,7 @@ import { parameterCounts } from '../../core/network'
 import type { Network } from '../../core/network'
 import { it } from '../../i18n/it'
 import { InfoTip } from '../InfoTip'
+import { GlossaryText } from '../GlossaryText'
 
 interface StructureDialogProps {
   current: Network
@@ -38,11 +39,11 @@ export function StructureDialog({ current, candidate, onConfirm, onCancel }: Str
         <legend className="sr-only">{it.editor.structureDescription}</legend>
         <label>
           <input type="radio" name="structure-preserve" checked={preserve} onChange={() => setPreserve(true)} />
-          <span><strong>{it.editor.preserve}</strong><span className="secondary small">{it.editor.preserveDescription}</span></span>
+          <span><strong>{it.editor.preserve}</strong><span className="secondary small"><GlossaryText embedded>{it.editor.preserveDescription}</GlossaryText></span></span>
         </label>
         <label>
           <input type="radio" name="structure-preserve" checked={!preserve} onChange={() => setPreserve(false)} />
-          <span><strong>{it.editor.reset}</strong><span className="secondary small">{it.editor.resetDescription}</span></span>
+          <span><strong>{it.editor.reset}</strong><span className="secondary small"><GlossaryText embedded>{it.editor.resetDescription}</GlossaryText></span></span>
         </label>
       </fieldset>
       <div className="dialog-actions">

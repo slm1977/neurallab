@@ -1,3 +1,5 @@
+import { GlossaryText } from '../GlossaryText'
+import { glossaryDescription } from '../glossary'
 import { it } from '../../i18n/it'
 import { formatNumber, formatSigned } from './formatNumber'
 import type { Snapshot } from './manualNeuron'
@@ -16,6 +18,8 @@ function weightClass(weight: number): string {
 export function NeuronDiagram({ snapshot, precision }: NeuronDiagramProps) {
   const { inputs, weights, bias, activation, trace } = snapshot
   const format = (value: number) => formatNumber(value, precision)
+  const activationName = it.neuron.activations[activation].name
+  const definition = glossaryDescription(activationName)
 
   return (
     <figure className="neuron-figure">
@@ -59,13 +63,13 @@ export function NeuronDiagram({ snapshot, precision }: NeuronDiagramProps) {
           <text x="278" y="114" className="node-symbol" textAnchor="middle">Σ + b</text>
           <text x="278" y="158" textAnchor="middle" className="diagram-value">z = {format(trace.z)}</text>
           <line x1="311" y1="109" x2="438" y2="109" className="signal-line" markerEnd="url(#neuron-arrow)" />
-          <text x="374" y="93" className="activation-label" textAnchor="middle">{it.neuron.activations[activation].name}</text>
+          <text x="374" y="93" className={`activation-label${definition ? ' glossary-svg-term' : ''}`} textAnchor="middle">{definition && <title>{definition}</title>}{activationName}</text>
           <circle cx="463" cy="109" r="24" className="output-node" />
           <text x="463" y="114" className="node-symbol" textAnchor="middle">a</text>
           <text x="463" y="151" textAnchor="middle" className="diagram-value">{format(trace.output)}</text>
         </svg>
       </div>
-      <figcaption className="secondary small">{it.neuron.weightLegend}</figcaption>
+      <figcaption className="secondary small"><GlossaryText>{it.neuron.weightLegend}</GlossaryText></figcaption>
     </figure>
   )
 }

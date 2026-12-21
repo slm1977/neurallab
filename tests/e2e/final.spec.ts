@@ -23,7 +23,7 @@ test('M10 — tutte le sezioni, tastiera, testo 200%, tema e CSP', async ({ page
   expect(blocked).toBe(true)
   await expect(page.locator('html')).not.toHaveAttribute('data-unauthorized', 'true')
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%' })
-  for (const [view, heading] of [['Analizza','Analizza la rete'],['Interroga','Interroga la rete'],['Esperimenti','Esperimenti didattici'],['Progetto','Progetto'],['Avanzato','Laboratorio avanzato'],['Guida','Guida a NeuralLab']]) {
+  for (const [view, heading] of [['Analizza','Analizza la rete'],['Interroga','Interroga la rete'],['Esperimenti','Esperimenti didattici'],['Progetto','Progetto'],['Avanzato','Laboratorio avanzato'],['Guida','Guida a NeuralLab'],['Tutorial','Tutorial guidato']]) {
     const button = page.getByRole('navigation').getByRole('button', { name: view, exact: true })
     await button.focus()
     await button.press('Enter')
@@ -33,7 +33,7 @@ test('M10 — tutte le sezioni, tastiera, testo 200%, tema e CSP', async ({ page
   }
   await page.setViewportSize({ width: 320, height: 720 })
   await page.evaluate(() => { document.documentElement.style.fontSize = '' })
-  for (const view of ['Analizza','Interroga','Esperimenti','Progetto','Avanzato','Guida']) {
+  for (const view of ['Analizza','Interroga','Esperimenti','Progetto','Avanzato','Guida','Tutorial']) {
     await page.getByRole('navigation').getByRole('button', { name: view, exact: true }).click()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `overflow mobile ${view}`).toBe(true)
   }

@@ -1,3 +1,5 @@
+import { GlossaryText } from '../GlossaryText'
+import { glossaryDescription } from '../glossary'
 import { scalarActivations } from '../../core/activations'
 import type { ScalarActivation } from '../../core/activations'
 import { it } from '../../i18n/it'
@@ -20,7 +22,7 @@ function NumericControl({ field, value, invalid, onChange }: NumericControlProps
     <div className="numeric-control">
       <div className="numeric-control-row">
         <span className="label-with-info">
-          <label htmlFor={field}>{label}</label>
+          <label htmlFor={field}><GlossaryText embedded>{label}</GlossaryText></label>
           <InfoTip label={label} description={it.neuron.help[field]} />
         </span>
         <input
@@ -106,11 +108,13 @@ export function NeuronControls({
         </span>
         <select
           id="activation"
+          className="glossary-select"
+          title={glossaryDescription(it.neuron.activations[draft.activation].name)}
           value={draft.activation}
           onChange={event => onChange({ activation: event.target.value as ScalarActivation })}
         >
           {scalarActivations.map(activation => (
-            <option key={activation} value={activation}>
+            <option key={activation} value={activation} title={glossaryDescription(it.neuron.activations[activation].name)}>
               {it.neuron.activations[activation].name}
             </option>
           ))}

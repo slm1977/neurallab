@@ -4,6 +4,7 @@ import { addRow, removeRow, rowClass, targetForClass, updateRow } from '../../da
 import { digitTemplate } from '../../datasets/presets'
 import { DatasetHeading, splitNames } from './DatasetControls'
 import { InfoTip } from '../InfoTip'
+import { GlossaryText } from '../GlossaryText'
 
 export function DatasetPixels({ dataset, locked, edit, undo, canUndo, selected, onSelect }: {
   dataset: LabDataset; locked: boolean; edit: (action: () => LabDataset) => void; undo: () => void; canUndo: boolean; selected: string | null; onSelect: (id: string) => void
@@ -14,7 +15,7 @@ export function DatasetPixels({ dataset, locked, edit, undo, canUndo, selected, 
   return <section className="panel dataset-pixels-panel">
     <DatasetHeading title="Editor pixel 5×7" help="Ogni quadratino è un ingresso binario della rete. Clicca o usa Invio per accendere e spegnere i pixel. Assegna una cifra al campione; il target contiene un 1 nella colonna della cifra scelta." />
     {!compatible ? <p className="secondary">Carica il preset Cifre sintetiche 5×7 per usare questo editor.</p> : <>
-      <p className="secondary small">Template sintetici e perturbazioni generate localmente con seed. 35 ingressi, 10 classi.</p>
+      <p className="secondary small"><GlossaryText>Template sintetici e perturbazioni generate localmente con seed. 35 ingressi, 10 classi.</GlossaryText></p>
       <div className="dataset-actions">
         <div className="label-with-info"><label htmlFor="pixel-new-class">Cifra nuova</label><select id="pixel-new-class" disabled={locked} value={newClass} onChange={event => setNewClass(Number(event.target.value))}>{Array.from({ length: 10 }, (_, n) => <option key={n}>{n}</option>)}</select><InfoTip label="Cifra nuova" description="Seleziona il target della cifra che creerai." /></div>
         <div className="label-with-info"><button type="button" className="network-button network-primary" disabled={locked} onClick={() => edit(() => { const next = addRow(dataset, undefined, targetForClass(dataset, newClass)); onSelect(next.rows.at(-1)!.id); return next })}>Aggiungi cifra</button><InfoTip label="Aggiungi cifra" description="Crea un campione di training con griglia vuota e la cifra attesa scelta." /></div>

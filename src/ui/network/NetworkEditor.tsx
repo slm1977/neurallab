@@ -9,6 +9,7 @@ import { it } from '../../i18n/it'
 import { defaultSelection, selectionExists } from '../../state/networkEditor'
 import type { NetworkSelection } from '../../state/networkEditor'
 import { InfoTip } from '../InfoTip'
+import { GlossaryText } from '../GlossaryText'
 import { useNarrowViewport } from '../useNarrowViewport'
 import { NetworkCanvas } from './NetworkCanvas'
 import { NetworkInspector } from './NetworkInspector'
@@ -148,7 +149,7 @@ export function NetworkEditor({ network, locked = false, onNetworkChange }: Netw
         {error || status}
       </div>
       {locked && <p className="forward-stale" role="status">Sessione di addestramento attiva. Chiudi la sessione in Addestra per modificare la rete.</p>}
-      {allZero && <p className="secondary small">{it.editor.zeroWarning}</p>}
+      {allZero && <p className="secondary small"><GlossaryText>{it.editor.zeroWarning}</GlossaryText></p>}
       {mobile && (
         <div className="segmented editor-tabs" role="tablist" aria-label={it.editor.panels}>
           {panels.map(panel => (

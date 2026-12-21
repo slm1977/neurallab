@@ -4,6 +4,7 @@ import type { LabDataset } from '../../datasets/types'
 import { splitCounts } from '../../datasets/dataset'
 import type { LayerActivation } from '../../core/activations'
 import { InfoTip } from '../InfoTip'
+import { GlossaryText } from '../GlossaryText'
 import { useNarrowViewport } from '../useNarrowViewport'
 import { DatasetControls, taskNames } from './DatasetControls'
 import { DatasetTable } from './DatasetTable'
@@ -83,18 +84,18 @@ export const DatasetLab = memo(function DatasetLab({ dataset, locked, inputs, ou
   const graphicProps = { dataset, locked, edit: graphicEdit, undo, canUndo: Boolean(canUndo), selected, onSelect: setSelected }
   return <section className="dataset-lab" aria-label="Gestione del dataset">
     <header className="microscope-header"><div><div className="heading-with-info"><h2 id="dataset-title">Dataset</h2><InfoTip label="Dataset" description="Costruisci gli esempi da cui la rete imparerà. Ogni riga contiene gli ingressi (feature), i risultati attesi (target) e la partizione di utilizzo." /></div>
-      <p className="secondary">{dataset.name} · {taskNames[dataset.task]} · {dataset.featureNames.length} feature → {dataset.targetNames.length} target · rev. {dataset.revision}</p></div></header>
+      <p className="secondary"><GlossaryText>{dataset.name} · {taskNames[dataset.task]} · {dataset.featureNames.length} feature → {dataset.targetNames.length} target · rev. {dataset.revision}</GlossaryText></p></div></header>
     <div className="metrics dataset-metrics" aria-label="Riepilogo dataset">
       {([
         ['Campioni totali', dataset.rows.length, 'Tutti gli esempi creati o importati, ripartiti in training, validation e test.', 'total'],
         ['Training', counts.train, 'Esempi su cui vengono calcolati i gradienti e aggiornati i pesi.', 'train'],
         ['Validation', counts.validation, 'Esempi esclusi dai gradienti, usati per misurare l’errore a fine epoca.', 'validation'],
         ['Test', counts.test, 'Esempi riservati alla valutazione finale su richiesta.', 'test'],
-      ] as const).map(([label, count, help, key]) => <div key={key} className={`metric${key === 'train' ? ' metric-output' : ''}`}><div className="label-with-info"><span className="metric-label">{label}</span><InfoTip label={label} description={help} /></div><strong data-testid={`dataset-count-${key}`}>{count}</strong></div>)}
+      ] as const).map(([label, count, help, key]) => <div key={key} className={`metric${key === 'train' ? ' metric-output' : ''}`}><div className="label-with-info"><span className="metric-label"><GlossaryText>{label}</GlossaryText></span><InfoTip label={label} description={help} /></div><strong data-testid={`dataset-count-${key}`}>{count}</strong></div>)}
     </div>
     {locked && <p className="forward-stale" role="status">Dataset bloccato durante la sessione di addestramento. Chiudi la sessione in Addestra per modificare i dati.</p>}
     <div className={`dataset-compatibility ${compatible ? 'compatible' : ''}`}><div><div className="label-with-info"><strong>{compatible ? 'Dimensioni compatibili con la rete' : 'Adegua la rete al dataset'}</strong><InfoTip label="Compatibilità rete-dataset" description="Il numero di feature deve coincidere con i neuroni di ingresso. Le colonne target devono coincidere con le uscite. Usa sigmoid per classificazione binaria, softmax per multiclasse e identità per regressione." /></div>
-      <p className="small">Dataset: {dataset.featureNames.length} → {dataset.targetNames.length}, uscita {expectedActivation}. Rete: {inputs} → {outputs}, uscita {activation}.</p></div><div className="dataset-actions"><div className="label-with-info"><button className="network-button" type="button" onClick={onBuild}>Vai a Costruisci</button><InfoTip label="Vai a Costruisci" description="Imposta dimensioni e attivazioni della rete in modo coerente con le colonne del dataset." /></div><div className="label-with-info"><button className="network-button network-primary" type="button" onClick={onTraining}>Vai ad Addestra</button><InfoTip label="Vai ad Addestra" description="Usa questo dataset e la sua partizione training per preparare una sessione SGD." /></div></div></div>
+      <p className="small">Dataset: {dataset.featureNames.length} → {dataset.targetNames.length}, uscita <GlossaryText>{expectedActivation}</GlossaryText>. Rete: {inputs} → {outputs}, uscita <GlossaryText>{activation}</GlossaryText>.</p></div><div className="dataset-actions"><div className="label-with-info"><button className="network-button" type="button" onClick={onBuild}>Vai a Costruisci</button><InfoTip label="Vai a Costruisci" description="Imposta dimensioni e attivazioni della rete in modo coerente con le colonne del dataset." /></div><div className="label-with-info"><button className="network-button network-primary" type="button" onClick={onTraining}>Vai ad Addestra</button><InfoTip label="Vai ad Addestra" description="Usa questo dataset e la sua partizione training per preparare una sessione SGD." /></div></div></div>
     <div className="dataset-workbench">
       <div className="dataset-origin-wrapper" {...(mobile ? props('origin') : { hidden: false })}><DatasetControls dataset={dataset} locked={locked} replace={replace} /></div>
       <div className="dataset-main">
