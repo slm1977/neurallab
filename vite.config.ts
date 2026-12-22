@@ -2,6 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
+  base: process.env.DEPLOY_TARGET === 'github-pages' ? '/neurallab/' : '/',
   plugins: [react(), {
     name: 'static-content-security-policy',
     apply: 'build',
